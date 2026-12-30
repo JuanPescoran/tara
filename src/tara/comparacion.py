@@ -87,8 +87,8 @@ def comparar(
         raise ErrorDeDatos("Pasa al menos una semilla.")
     if not 1 <= dias <= DIAS_MAXIMOS:
         raise ErrorDeDatos(f"dias debe estar entre 1 y {DIAS_MAXIMOS} y llegó {dias}.")
-    if not numero("veces_horario", veces_horario) >= 0:
-        raise ErrorDeDatos("veces_horario no puede ser negativo.")
+    if not 0 <= numero("veces_horario", veces_horario) <= 100:
+        raise ErrorDeDatos("veces_horario debe estar entre 0 y 100.")
     resultados = []
     for regla in REGLAS:
         corridas = [_una(regla, calibracion, s, dias, veces_horario) for s in semillas]

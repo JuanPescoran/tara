@@ -30,6 +30,10 @@ DISPERSION_MINIMA_G = 10.0
 VIGENCIA_DE_CALIBRACION = timedelta(days=60)
 
 
+def _orden(lectura: Lectura) -> tuple[datetime, float]:
+    return lectura.instante, lectura.gramos if math.isfinite(lectura.gramos) else -math.inf
+
+
 def validar(
     lecturas: Sequence[Lectura], historial: Sequence[Riego], ahora: datetime
 ) -> tuple[list[Lectura], list[Riego]]:
@@ -60,7 +64,7 @@ def validar(
         if riego.estado is Estado.HECHO:
             numero("peso_antes de un riego sin comprobar", riego.peso_antes)
     return (
-        sorted(lecturas, key=lambda x: x.instante),
+        sorted(lecturas, key=_orden),
         sorted(historial, key=lambda r: r.instante),
     )
 
@@ -232,9 +236,10 @@ def _decidir(
             "¿levantaron la maceta o falló el sensor?",
             numeros,
         )
-    iguales = []
+    iguales: list[datetime] = []
     for lectura in reversed(lecturas):
-        if lectura.gramos != lecturas[-1].gramos:
+        hueco = iguales and iguales[-1] - lectura.instante > VIGENCIA
+        if lectura.gramos != lecturas[-1].gramos or hueco:
             break
         iguales.append(lectura.instante)
     if len(iguales) >= LECTURAS_MINIMAS and iguales[0] - iguales[-1] >= PEGADO:

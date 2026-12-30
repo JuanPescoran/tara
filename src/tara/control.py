@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from tara.adaptadores import Balanza, Bomba
 from tara.decision import comprobar, decidir
 from tara.habito import DIAS_DE_HABITO
-from tara.modelos import Accion, Calibracion, Decision, ErrorDeDatos, Estado, Lectura, Riego
+from tara.modelos import PESO_MAXIMO_G, Accion, Calibracion, Decision, ErrorDeDatos, Estado, Lectura, Riego
 from tara.registro import Registro
 
 HISTORIA_PARA_DECIDIR = timedelta(hours=26)
@@ -33,7 +33,7 @@ def ciclo(
     mitad) pasa a dudoso y no se repite.
     """
     peso = balanza.leer()
-    if not isinstance(peso, (int, float)):
+    if not isinstance(peso, (int, float)) or isinstance(peso, int) and abs(peso) > PESO_MAXIMO_G:
         raise ErrorDeDatos(f"La balanza devolvió {peso!r} y esperaba un peso en gramos.")
     registro.descartar_futuras(maceta, ahora)
     registro.guardar_lectura(maceta, ahora, peso)

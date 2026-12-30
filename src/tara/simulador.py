@@ -144,6 +144,8 @@ class MacetaSimulada:
         return self._ultima
 
     def bombear(self, segundos: float) -> None:
+        if numero("segundos", segundos) < 0:
+            raise ErrorDeDatos("segundos no puede ser negativo.")
         ml = segundos * self.calibracion.caudal_ml_s
         self.bombeada += ml
         if not (self.falla(TipoFalla.DEPOSITO_VACIO) or self.falla(TipoFalla.MANGUERA_SUELTA)):

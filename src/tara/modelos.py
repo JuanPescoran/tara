@@ -138,6 +138,10 @@ def leer_calibracion(texto: str) -> Calibracion:
         datos = json.loads(texto)
     except json.JSONDecodeError as error:
         raise ErrorDeDatos(f"La calibración no es JSON válido (línea {error.lineno}).") from error
+    except (ValueError, RecursionError) as error:
+        raise ErrorDeDatos(
+            "La calibración no es un JSON que pueda leer: tiene un número o un anidado enorme."
+        ) from error
     return Calibracion.desde_dict(datos)
 
 

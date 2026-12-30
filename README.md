@@ -74,7 +74,7 @@ Medido en la maceta de ejemplo, 90 días, semillas 1 a 10, con la deriva empezan
 | +3 g por día | 25 a 40 días después, con `NO_SE` | 10 a 12 días después: **avisa tarde** |
 | +15 g por día | 1 a 9 días después, con `NO_SE` | 2 a 5 días después: a veces tarde |
 
-Sed de verdad quiere decir que el peso real baja de 1320 g. Con deriva negativa (−3 y −15 g por día, semillas 1 a 3) no sale ese aviso: a los 33 y 18 días aparece `FALLA_DE_AGUA`, que pide revisar también la balanza.
+Sed de verdad quiere decir que el peso real baja de 1320 g. Con deriva negativa (−3 y −15 g por día, semillas 1 a 3) no sale ese aviso: unos 19 y 4 días después de empezar aparece `FALLA_DE_AGUA`, que pide revisar también la balanza.
 
 Falsas alarmas sin fallas: en 9 de las 10 semillas, ninguna; en la semilla 10, una el día 5 que dura medio día. Con `p` 0.1 (riega varias veces al día) la semilla 1 tuvo avisos cortos desde el día 15.
 
