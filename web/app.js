@@ -19,24 +19,25 @@ const estado = {
   visible: true, anterior: 0, decision: null, fotograma: -1, pedido: 0, sucio: true, pintado: 0,
 };
 
-async function pedir(archivo) {
+async function pedir(ruta) {
   let respuesta;
   try {
-    respuesta = await fetch(`corridas/${archivo}`);
+    respuesta = await fetch(ruta);
   } catch {
-    throw new Error(`No pude leer corridas/${archivo}. Revisa que la página esté servida, por ejemplo con python -m tara servir.`);
+    throw new Error(`No pude leer ${ruta}. Revisa que la página esté servida, por ejemplo con python -m tara servir.`);
   }
-  if (!respuesta.ok) throw new Error(`Falta corridas/${archivo}. Genérala con: python -m tara grabar`);
+  if (!respuesta.ok) throw new Error(`Falta ${ruta}. Genérala con: python -m tara grabar`);
   try {
     return await respuesta.json();
   } catch {
-    throw new Error(`corridas/${archivo} no es JSON válido. Vuelve a generarlo con: python -m tara grabar`);
+    throw new Error(`${ruta} no es JSON válido. Vuelve a generarlo con: python -m tara grabar`);
   }
 }
 
 function revisar(c, archivo) {
-  if (c?.version !== 1 || !Array.isArray(c.fotogramas) || !c.fotogramas.length || !Array.isArray(c.decisiones) || !c.decisiones.length || !c.calibracion) {
-    throw new Error(`corridas/${archivo} no tiene el formato que entiendo (versión 1). Genéralo de nuevo con: python -m tara grabar`);
+  const listas = [c?.fotogramas, c?.decisiones, c?.correcciones];
+  if (c?.version !== 2 || !listas.every(Array.isArray) || !c.fotogramas.length || !c.decisiones.length || !c.calibracion) {
+    throw new Error(`corridas/${archivo} no tiene el formato que entiendo (versión 2). Genéralo de nuevo con: python -m tara grabar`);
   }
   return c;
 }
@@ -48,6 +49,7 @@ const parte = (t) => {
 };
 const fotogramaEn = (c, t) => c.fotogramas[Math.min(c.fotogramas.length - 1, Math.floor(t / c.paso_minutos))];
 const decisionEn = (c, t) => c.decisiones.findLast((d) => d.t <= t) ?? c.decisiones[0];
+const correccionEn = (c, t) => c.correcciones.findLast((r) => r.t <= t && r.estado !== "rara")?.gramos ?? null;
 const fallaEn = (c, t, tipo) => c.fallas.some((f) => f.tipo === tipo && f.desde_min <= t && t < f.hasta_min);
 const fin = () => (estado.corrida.fotogramas.length - 1) * estado.corrida.paso_minutos;
 
@@ -63,7 +65,7 @@ function titular(d) {
 
 function contar() {
   const c = estado.corrida, d = decisionEn(c, estado.t), f = fotogramaEn(c, estado.t);
-  const agua = f.peso - c.calibracion.marchita, total = c.calibracion.llena - c.calibracion.marchita;
+  const total = c.calibracion.llena - c.calibracion.marchita, corregido = correccionEn(c, estado.t);
   $("hora").textContent = `${hora(estado.t)} · ${parte(estado.t)}`;
   $("pesa").textContent = f.lectura === null ? "balanza sin luz" : `balanza ${numero.format(f.lectura)} g`;
   if (d !== estado.decision) {
@@ -73,12 +75,16 @@ function contar() {
   }
   $("motivo").textContent = estado.t - d.t < 30 ? d.motivo : `${d.motivo} (Dicho el ${hora(d.t)}.)`;
   const filas = [
-    ["Agua real en la maceta", `${numero.format(Math.max(0, agua))} de ${numero.format(total)} g`],
-    ["Riega al bajar de", `${numero.format(c.peso_de_riego)} g`],
+    ["Agua real en la maceta", `${numero.format(f.agua)} de ${numero.format(total)} g`],
+    ["Riega al bajar de", `${numero.format(c.agua_de_riego)} g de agua`],
     ["Próximo riego estimado", d.proximo_riego ? `${d.proximo_riego.slice(8, 10)}/${d.proximo_riego.slice(5, 7)} ${d.proximo_riego.slice(11, 16)}` : "sin estimar"],
   ];
+  if (c.crecimiento_dia) filas.unshift(["La planta creció", `${numero.format(c.crecimiento_dia * estado.t / 1440)} g`]);
   if (c.fallas.some((x) => x.tipo === "deriva") && f.lectura !== null) {
     filas.unshift(["La balanza marca de más", `${numero.format(Math.max(0, f.lectura - f.peso))} g`]);
+  }
+  if (corregido !== null) {
+    filas.splice(filas.length > 3 ? 1 : 3, 0, ["Tara corrige", `${corregido < 0 ? "−" : ""}${numero.format(Math.abs(corregido))} g`]);
   }
   $("numeros").replaceChildren(...filas.map(([nombre, valor]) => {
     const caja = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd");
@@ -108,22 +114,28 @@ function trazar() {
   for (let dia = 0; total < 8 * 1440 && dia * 1440 < total; dia++) {
     for (const [a, b] of [[0, 360], [1080, 1440]]) g.fillRect(x(dia * 1440 + a), 0, x(Math.min(total, dia * 1440 + b)) - x(dia * 1440 + a), h);
   }
-  const pesos = c.fotogramas.map((f) => f.peso);
-  const min = Math.min(c.peso_de_riego, ...pesos) - 10, max = Math.max(...pesos) + 10;
+  const aguas = c.fotogramas.map((f) => f.agua);
+  const min = Math.min(c.agua_de_riego, ...aguas) - 10, max = Math.max(...aguas) + 10;
   const y = (p) => h - 6 - (h - 14) * (p - min) / (max - min);
   g.strokeStyle = "#ffd166";
   g.setLineDash([4, 4]);
   g.lineWidth = 1;
   g.beginPath();
-  g.moveTo(0, y(c.peso_de_riego));
-  g.lineTo(w, y(c.peso_de_riego));
+  g.moveTo(0, y(c.agua_de_riego));
+  g.lineTo(w, y(c.agua_de_riego));
   g.stroke();
   g.setLineDash([]);
   g.strokeStyle = "#b6dc6a";
   g.lineWidth = 2;
   g.beginPath();
-  c.fotogramas.forEach((f, i) => g[i ? "lineTo" : "moveTo"](x(f.t), y(f.peso)));
+  c.fotogramas.forEach((f, i) => g[i ? "lineTo" : "moveTo"](x(f.t), y(f.agua)));
   g.stroke();
+  g.fillStyle = "#e0a3ff";
+  for (const r of c.correcciones.filter((r) => total > 8 * 1440 && r.estado === "aplicada")) {
+    g.beginPath();
+    g.arc(x(r.t), h - 20, 2.5, 0, 7);
+    g.fill();
+  }
   for (const d of c.decisiones) {
     if (d.accion === "REGAR") {
       g.fillStyle = "#8fd0ff";
@@ -136,13 +148,13 @@ function trazar() {
   g.fillStyle = "#fff1df";
   g.fillRect(x(estado.t) - 1, 0, 2, h);
   g.beginPath();
-  g.arc(x(estado.t), y(fotogramaEn(c, estado.t).peso), 5, 0, 7);
+  g.arc(x(estado.t), y(fotogramaEn(c, estado.t).agua), 5, 0, 7);
   g.fill();
 }
 
 function agua() {
   const c = estado.corrida;
-  return Math.max(0, Math.min(1.05, (fotogramaEn(c, estado.t).peso - c.calibracion.marchita) / (c.calibracion.llena - c.calibracion.marchita)));
+  return Math.min(1.05, fotogramaEn(c, estado.t).agua / (c.calibracion.llena - c.calibracion.marchita));
 }
 
 function ir(t, seguido = false) {
@@ -233,6 +245,8 @@ function partida(c) {
   if (aviso && fin() > 8 * 1440) return aviso.t - 180;
   const falla = c.fallas[0];
   const riego = c.decisiones.find((d) => d.accion === "REGAR");
+  const corregida = c.correcciones.find((r) => r.estado === "aplicada");
+  if (corregida && fin() > 8 * 1440) return corregida.t - 180;
   if (falla && falla.desde_min > 0) return falla.desde_min - 60;
   const alerta = c.decisiones.find((d) => d.alerta);
   if (!riego) return alerta ? alerta.t : 0;
@@ -262,7 +276,7 @@ async function cargar(archivo, correr) {
   $("veredicto").textContent = "Cargando la simulación…";
   estado.corrida = null;
   try {
-    const c = revisar(await pedir(archivo), archivo);
+    const c = revisar(await pedir(`corridas/${archivo}`), archivo);
     if (document.querySelector("input[name=falla]:checked")?.value !== archivo) return;
     estado.corrida = c;
     estado.decision = null;
@@ -282,7 +296,7 @@ async function cargar(archivo, correr) {
 async function empezar() {
   $("reintentar").hidden = true;
   try {
-    const indice = await pedir("indice.json");
+    const indice = await pedir("corridas/indice.json");
     if (!Array.isArray(indice)) throw new Error("corridas/indice.json debe ser una lista. Genéralo con: python -m tara grabar");
     if (!indice.length) throw new Error("Todavía no hay corridas grabadas. Genéralas con: python -m tara grabar");
     $("opciones").replaceChildren(...indice.map((i, n) => {
@@ -303,23 +317,38 @@ async function empezar() {
   }
 }
 
+function llenar(caso) {
+  $("c-filas").replaceChildren(...caso.filas.map((f) => {
+    const tr = document.createElement("tr"), th = document.createElement("th");
+    th.scope = "row";
+    th.textContent = f.nombre;
+    tr.className = f.regla === "tara" ? "tara" : "";
+    tr.append(th, ...[[f.litros, 2], [f.dias_de_sed, 1], [f.horas_con_estres, 1], [f.litros_drenados, 2]].map(([v, n]) => {
+      const td = document.createElement("td");
+      td.textContent = Number(v).toFixed(n);
+      return td;
+    }));
+    return tr;
+  }));
+}
+
 async function comparacion() {
   try {
     const c = await pedir("comparacion.json");
-    if (!Array.isArray(c?.filas)) throw new Error("corridas/comparacion.json no tiene filas. Genéralo con: python -m tara grabar");
+    if (!Array.isArray(c?.casos)) throw new Error("comparacion.json no tiene casos. Genéralo con: python -m tara comparar --publicar web/comparacion.json");
     $("c-intro").textContent = `Misma maceta simulada, ${c.dias} días, promedio de ${c.semillas} semillas. Menos es mejor en las tres últimas columnas.`;
-    $("c-filas").replaceChildren(...c.filas.map((f) => {
-      const tr = document.createElement("tr"), th = document.createElement("th");
-      th.scope = "row";
-      th.textContent = f.nombre;
-      tr.className = f.regla === "tara" ? "tara" : "";
-      tr.append(th, ...[[f.litros, 2], [f.dias_de_sed, 1], [f.horas_con_estres, 1], [f.litros_drenados, 2]].map(([v, n]) => {
-        const td = document.createElement("td");
-        td.textContent = Number(v).toFixed(n);
-        return td;
-      }));
-      return tr;
+    $("casos").replaceChildren(...c.casos.map((caso, n) => {
+      const etiqueta = document.createElement("label"), radio = document.createElement("input"), texto = document.createElement("span");
+      etiqueta.className = "opcion";
+      radio.type = "radio";
+      radio.name = "caso";
+      radio.checked = n === 1;
+      radio.addEventListener("change", () => llenar(caso));
+      texto.textContent = caso.titulo;
+      etiqueta.append(radio, texto);
+      return etiqueta;
     }));
+    llenar(c.casos[1]);
   } catch (error) {
     $("c-intro").textContent = error.message;
   }

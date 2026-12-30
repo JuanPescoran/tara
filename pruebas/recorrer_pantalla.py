@@ -40,11 +40,10 @@ def recorrer() -> None:
                 pagina.wait_for_selector("#momento:not([disabled])")
                 assert pagina.evaluate("document.documentElement.scrollWidth") <= ancho
                 assert pagina.locator(".tiempo").bounding_box()["y"] < alto
-                assert pagina.locator("#c-filas tr").count() == 5
+                assert pagina.locator("#c-filas tr").count() == 6
                 for falla, texto in (
                     ("manguera_suelta", "El agua no llegó"),
                     ("sensor_cero", "no riego"),
-                    ("deriva", "pésala a mano o recalibra"),
                 ):
                     pagina.focus(f'input[value="{falla}.json"]')
                     pagina.keyboard.press("Space")
@@ -56,6 +55,16 @@ def recorrer() -> None:
                             break
                         pagina.click("#riego")
                     assert texto in pagina.inner_text("#decision"), falla
+                for escenario in ("deriva", "crecimiento"):
+                    pagina.focus(f'input[value="{escenario}.json"]')
+                    pagina.keyboard.press("Space")
+                    pagina.wait_for_selector("#momento:not([disabled])")
+                    pagina.focus("#momento")
+                    pagina.keyboard.press("End")
+                    assert "Tara corrige" in pagina.inner_text("#numeros"), escenario
+                sed = pagina.inner_text("#c-filas tr:nth-child(2)")
+                pagina.locator("input[name=caso]").first.check(force=True)
+                assert pagina.inner_text("#c-filas tr:nth-child(2)") != sed
                 antes = pagina.input_value("#momento")
                 pagina.focus("#momento")
                 pagina.keyboard.press("ArrowLeft")

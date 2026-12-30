@@ -7,6 +7,8 @@ from tara.modelos import Calibracion, Estado, Lectura, Riego
 
 PASO_MAXIMO = timedelta(hours=2)
 DRENAJE = timedelta(hours=2)
+VENTANA = timedelta(hours=72)
+MINIMO_OBSERVADO_H = 24.0
 DIAS_DE_HABITO = 10
 DIAS_RECIENTES = 2
 DIAS_HABITUALES_MINIMOS = 3
@@ -22,13 +24,32 @@ def perdidas(
     if not utiles:
         return []
     primero = utiles[0].instante - DRENAJE
-    riegos = [r.instante for r in historial if r.instante > primero]
-    return [
-        (b.instante, a.gramos - b.gramos, (b.instante - a.instante).total_seconds() / 3600)
-        for a, b in pairwise(utiles)
-        if timedelta(0) < b.instante - a.instante <= PASO_MAXIMO
-        and not any(a.instante - DRENAJE < riego < b.instante for riego in riegos)
-    ]
+    riegos = sorted(r.instante for r in historial if r.instante > primero)
+    tramos = []
+    siguiente = 0
+    for a, b in pairwise(utiles):
+        paso = b.instante - a.instante
+        while siguiente < len(riegos) and riegos[siguiente] + DRENAJE <= a.instante:
+            siguiente += 1
+        regada = siguiente < len(riegos) and riegos[siguiente] < b.instante
+        if timedelta(0) < paso <= PASO_MAXIMO and not regada:
+            tramos.append((b.instante, a.gramos - b.gramos, paso.total_seconds() / 3600))
+    return tramos
+
+
+def ritmo(
+    calibracion: Calibracion,
+    lecturas: Sequence[Lectura],
+    historial: Sequence[Riego],
+    ahora: datetime,
+) -> float | None:
+    """Gramos por hora gastados en los ultimos 3 dias, o None con menos de 24 horas de lecturas."""
+    tramos = perdidas(
+        calibracion, [x for x in lecturas if timedelta(0) <= ahora - x.instante <= VENTANA], historial
+    )
+    horas = sum(h for _, _, h in tramos)
+    gastado = sum(gramos for _, gramos, _ in tramos)
+    return gastado / horas if horas >= MINIMO_OBSERVADO_H and gastado > 0 else None
 
 
 def motivo_de_duda(

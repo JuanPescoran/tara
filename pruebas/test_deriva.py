@@ -7,7 +7,6 @@ from tara.corridas import MACETA_DE_EJEMPLO, simular
 from tara.decision import decidir
 from tara.habito import motivo_de_duda
 from tara.modelos import Accion, Calibracion, ErrorDeDatos, Lectura, Riego
-from tara.simulador import Falla, TipoFalla
 
 
 def riegos_cada(dias, desde_el_ultimo):
@@ -63,19 +62,8 @@ def test_la_fecha_de_calibracion_se_pide_y_se_revisa():
     )
 
 
-def test_una_deriva_de_3_gramos_al_dia_termina_en_aviso():
-    falla = Falla(TipoFalla.DERIVA, 14 * 1440, gramos_por_dia=3)
-    corrida = simular(MACETA_DE_EJEMPLO, 1, 90, [falla])
-    avisos = [d["t"] for d in corrida.decisiones if d["codigo"] == "deriva"]
-    assert avisos and (14 + 24) * 1440 < avisos[0] < (14 + 41) * 1440
-
-
-def test_90_dias_sin_fallas_no_avisa_deriva():
-    corrida = simular(MACETA_DE_EJEMPLO, 1, 90)
+@pytest.mark.larga
+@pytest.mark.parametrize("semilla", [1, 2, 3])
+def test_90_dias_sin_fallas_no_avisa_deriva(semilla):
+    corrida = simular(MACETA_DE_EJEMPLO, semilla, 90)
     assert "deriva" not in {d["codigo"] for d in corrida.decisiones}
-
-
-def test_con_deriva_negativa_el_aviso_nombra_a_la_balanza():
-    falla = Falla(TipoFalla.DERIVA, 14 * 1440, gramos_por_dia=-15)
-    ultima = simular(MACETA_DE_EJEMPLO, 1, 40, [falla]).decisiones[-1]
-    assert ultima["codigo"] == "falla_de_agua" and "balanza" in ultima["motivo"]
