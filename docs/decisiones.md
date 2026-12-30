@@ -9,7 +9,7 @@ Propuestas de Claude al construir el núcleo; se pueden cambiar.
 | Dispersión alta: diferencia mayor que 10 g o que el 5 % del disponible | Por encima del ruido y de la evaporación entre lecturas | Desviación estándar, menos fácil de explicar |
 | Peso posible: desde max(marchita − 0.5·disponible, 0.5·marchita) hasta llena + 0.5·disponible | Deja pasar una planta muy seca o recién regada y rechaza el cero y la maceta levantada | Rechazar todo lo menor que `marchita` |
 | Sensor pegado: 3 o más lecturas idénticas que cubren 24 horas | Es la definición del encargo | Detectarlo antes, con falsas alarmas en básculas de poca resolución |
-| El agua llegó si la mediana de las últimas 3 lecturas de los 30 minutos sube el 60 % de lo pedido; se decide al cumplirse los 30 | El ruido de una lectura no basta | Aceptar la primera lectura que suba |
+| El agua llegó si la mediana de las últimas 3 lecturas de los 30 minutos sube el 60 % de lo pedido; el plazo corre desde que la bomba debió parar (ml / caudal), y se rechaza un caudal que tarde más de 30 minutos en la mayor dosis | El ruido de una lectura no basta | Aceptar la primera lectura que suba |
 | Dosis mínima: 10 mL o el 5 % del disponible | Menos que eso se confunde con ruido y evaporación y daría falsas fallas | Regar cualquier resto del tope |
 | Un riego a medias o sin lecturas para comprobarlo queda dudoso hasta que alguien confirme | No se sabe cuánta agua entró | Deducirlo del peso al volver |
 | Un riego fallido o dudoso cuenta en el tope | Puede que parte del agua haya llegado | Descontarlo al confirmar |

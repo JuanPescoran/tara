@@ -157,3 +157,23 @@ def test_un_riego_con_reloj_adelantado_se_puede_confirmar():
         assert decision.codigo == "reloj" and "01/01/2036" in decision.motivo
         assert registro.confirmar("m", INICIO) == 1
         assert Accion.REGAR in {d.accion for d in correr(sim, registro, 5 * 144, 1)}
+
+
+def test_una_bomba_lenta_se_comprueba_desde_que_para():
+    lenta = Calibracion(1500, 1200, tope_diario_ml=400, caudal_ml_s=0.25)
+    sim = MacetaSimulada(lenta, 1, INICIO)
+    bombear = sim.bombear
+
+    def bombear_con_tiempo(segundos):
+        for _ in range(int(segundos // 600)):
+            sim.avanzar()
+        bombear(segundos)
+
+    sim.bombear = bombear_con_tiempo
+    with Registro(":memory:") as registro:
+        for i in range(5 * 144):
+            if i:
+                sim.avanzar()
+            ciclo("m", lenta, sim, sim, registro, sim.instante)
+        estados = [r.estado for r in registro.riegos("m")]
+    assert len(estados) >= 2 and set(estados) == {Estado.COMPROBADO}
