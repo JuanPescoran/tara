@@ -2,11 +2,10 @@ import json
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from tara.control import ciclo, lecturas_para_decidir
+from tara.control import calibracion_vigente, ciclo, lecturas_para_decidir
 from tara.estimacion import proximo_riego
 from tara.modelos import Accion, Calibracion, ErrorDeDatos
 from tara.registro import Registro
@@ -24,6 +23,7 @@ class Corrida:
 
     fotogramas: list[dict[str, Any]] = field(default_factory=list)
     decisiones: list[dict[str, Any]] = field(default_factory=list)
+    correcciones: list[dict[str, Any]] = field(default_factory=list)
     riegos: int = 0
     bombeado_ml: float = 0.0
     drenado_ml: float = 0.0
@@ -35,7 +35,7 @@ def _proximo(
 ) -> datetime | None:
     riegos = registro.riegos(maceta)
     lecturas = lecturas_para_decidir(registro, maceta, riegos, ahora)
-    return proximo_riego(calibracion, lecturas, riegos, ahora)
+    return proximo_riego(calibracion_vigente(registro, maceta, calibracion), lecturas, riegos, ahora)
 
 
 def simular(
@@ -46,6 +46,7 @@ def simular(
     registro: Registro | None = None,
     inicio: datetime = INICIO,
     maceta: str = "simulada",
+    crecimiento: float = 0.0,
 ) -> Corrida:
     """Corre Tara sobre una maceta simulada, una lectura cada 10 minutos."""
     if not 1 <= dias <= DIAS_MAXIMOS:
@@ -58,7 +59,7 @@ def simular(
         raise ErrorDeDatos(
             "El registro ya tiene datos de esas fechas: usa otro archivo o un --inicio posterior."
         )
-    sim = MacetaSimulada(calibracion, semilla, inicio, fallas)
+    sim = MacetaSimulada(calibracion, semilla, inicio, fallas, crecimiento_dia=crecimiento)
     corrida = Corrida()
     anterior: tuple[str, str, str | None] | None = None
     for paso in range(dias * PASOS_POR_DIA):
@@ -93,8 +94,13 @@ def simular(
             )
         anterior = clave
         corrida.fotogramas.append(
-            {"t": minuto, "peso": round(sim.peso, 1), "lectura": lectura, "luz": round(sim.luz, 3)}
+            {"t": minuto, "agua": round(sim.agua, 1), "peso": round(sim.peso, 1), "lectura": lectura,
+             "luz": round(sim.luz, 3)}
         )
+    corrida.correcciones = [
+        {"t": int((r.instante - inicio) / timedelta(minutes=1)), "gramos": r.gramos, "estado": r.estado}
+        for r in registro.referencias(maceta, calibracion) if r.instante >= inicio
+    ]
     corrida.proximo_riego = _proximo(calibracion, registro, maceta, sim.instante)
     corrida.bombeado_ml = sim.bombeada
     corrida.drenado_ml = sim.drenada
@@ -125,44 +131,23 @@ ESCENARIOS: dict[str, tuple[str, str, tuple[Falla, ...]]] = {
     ),
     "deriva": (
         "La balanza se corre",
-        "La balanza marca 3 g de más cada día. Tara avisa tarde: a las cuatro semanas, "
-        "con la planta ya con sed.",
+        "La balanza marca 3 g de más cada día. Cada vez que la maceta drena, Tara la usa de pesa y se corrige.",
         (Falla(TipoFalla.DERIVA, 0, gramos_por_dia=3),),
+    ),
+    "crecimiento": (
+        "La planta crece",
+        "La planta pesa 2 g más cada día. Tara lo descuenta cuando la maceta drena.",
+        (),
     ),
 }
 
-DIAS_DE_ESCENARIO = {"deriva": 35}
+DIAS_DE_ESCENARIO = {"deriva": 35, "crecimiento": 35}
+CRECIMIENTO = {"crecimiento": 2.0}
 
 
-REGLAS_COMPARADAS = (
-    ("tara", 1.0, "tara", "Tara"),
-    ("horario", 1.0, "horario", "Horario perfecto"),
-    ("horario", 0.7, "horario", "Horario 30 % corto"),
-    ("horario", 1.3, "horario", "Horario 30 % largo"),
-    ("humedad", 1.0, "humedad del aire", "Humedad del aire"),
-)
-
-
-@lru_cache(maxsize=1)
-def comparacion(semillas: int = 10, dias: int = 30) -> dict[str, Any]:
-    """Las cifras de la comparacion que muestra la pagina. No modificar el resultado."""
-    from tara.comparacion import comparar
-
-    medidas = {
-        veces: {m.regla: m for m in comparar(MACETA_DE_EJEMPLO, list(range(1, semillas + 1)), dias, veces)}
-        for veces in (1.0, 0.7, 1.3)
-    }
-    filas = []
-    for regla, veces, clave, nombre in REGLAS_COMPARADAS:
-        m = medidas[veces][clave]
-        filas.append({
-            "regla": regla, "nombre": nombre, "litros": m.litros, "dias_de_sed": m.dias_de_sed,
-            "horas_con_estres": m.horas_con_estres, "litros_drenados": m.litros_drenados,
-        })
-    return {"dias": dias, "semillas": semillas, "filas": filas}
-
-
-def grabar(destino: Path, semilla: int = 7, dias: int = 7) -> list[Path]:
+def grabar(
+    destino: Path, semilla: int = 7, dias: int = 7, solo: Sequence[str] = tuple(ESCENARIOS)
+) -> list[Path]:
     """Escribe una corrida por escenario y el indice. Formato en docs/corridas.md.
 
     dias vale para los escenarios que no fijan su propia duracion.
@@ -171,11 +156,13 @@ def grabar(destino: Path, semilla: int = 7, dias: int = 7) -> list[Path]:
     rutas: list[Path] = []
     indice = []
     c = MACETA_DE_EJEMPLO
-    for nombre, (titulo, descripcion, fallas) in ESCENARIOS.items():
+    for nombre in solo:
+        titulo, descripcion, fallas = ESCENARIOS[nombre]
         duracion = DIAS_DE_ESCENARIO.get(nombre, dias)
-        corrida = simular(c, semilla, duracion, fallas)
+        crecimiento = CRECIMIENTO.get(nombre, 0.0)
+        corrida = simular(c, semilla, duracion, fallas, crecimiento=crecimiento)
         datos = {
-            "version": 1,
+            "version": 2,
             "id": nombre,
             "titulo": titulo,
             "descripcion": descripcion,
@@ -186,7 +173,8 @@ def grabar(destino: Path, semilla: int = 7, dias: int = 7) -> list[Path]:
                 "llena": c.llena, "marchita": c.marchita, "p": c.p, "lavado": c.lavado,
                 "tope_diario_ml": c.tope_diario_ml, "caudal_ml_s": c.caudal_ml_s,
             },
-            "peso_de_riego": c.llena - c.p * c.disponible,
+            "agua_de_riego": c.disponible - c.p * c.disponible,
+            "crecimiento_dia": crecimiento,
             "fallas": [
                 {"tipo": f.tipo, "desde_min": f.desde_min,
                  "hasta_min": min(f.hasta_min, duracion * 24 * 60)}
@@ -199,6 +187,7 @@ def grabar(destino: Path, semilla: int = 7, dias: int = 7) -> list[Path]:
             },
             "fotogramas": corrida.fotogramas,
             "decisiones": corrida.decisiones,
+            "correcciones": corrida.correcciones,
         }
         ruta = destino / f"{nombre}.json"
         ruta.write_text(
@@ -209,6 +198,4 @@ def grabar(destino: Path, semilla: int = 7, dias: int = 7) -> list[Path]:
         indice.append({"id": nombre, "titulo": titulo, "archivo": ruta.name})
     ruta = destino / "indice.json"
     ruta.write_text(json.dumps(indice, ensure_ascii=False), encoding="utf-8")
-    comparada = destino / "comparacion.json"
-    comparada.write_text(json.dumps(comparacion(), ensure_ascii=False), encoding="utf-8")
-    return [*rutas, comparada, ruta]
+    return [*rutas, ruta]

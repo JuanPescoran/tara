@@ -1,0 +1,168 @@
+{
+ "dias": 90,
+ "semillas": 10,
+ "casos": [
+  {
+   "id": "normal",
+   "titulo": "Todo bien",
+   "filas": [
+    {
+     "nombre": "Tara",
+     "regla": "tara",
+     "litros": 5.93,
+     "dias_de_sed": 0.0,
+     "horas_con_estres": 3.98,
+     "litros_drenados": 0.54
+    },
+    {
+     "nombre": "Tara, primera versión",
+     "regla": "sin_ayudas",
+     "litros": 5.86,
+     "dias_de_sed": 0.0,
+     "horas_con_estres": 10.73,
+     "litros_drenados": 0.44
+    },
+    {
+     "nombre": "Horario perfecto",
+     "regla": "horario",
+     "litros": 5.94,
+     "dias_de_sed": 0.0,
+     "horas_con_estres": 0.0,
+     "litros_drenados": 0.51
+    },
+    {
+     "nombre": "Horario 30 % corto",
+     "regla": "horario_corto",
+     "litros": 4.16,
+     "dias_de_sed": 80.5,
+     "horas_con_estres": 1923.98,
+     "litros_drenados": 0.0
+    },
+    {
+     "nombre": "Horario 30 % largo",
+     "regla": "horario_largo",
+     "litros": 7.72,
+     "dias_de_sed": 0.0,
+     "horas_con_estres": 0.0,
+     "litros_drenados": 2.29
+    },
+    {
+     "nombre": "Humedad del aire",
+     "regla": "humedad",
+     "litros": 6.33,
+     "dias_de_sed": 5.3,
+     "horas_con_estres": 165.72,
+     "litros_drenados": 1.0
+    }
+   ]
+  },
+  {
+   "id": "deriva",
+   "titulo": "La balanza se corre 3 g al día",
+   "filas": [
+    {
+     "nombre": "Tara",
+     "regla": "tara",
+     "litros": 6.06,
+     "dias_de_sed": 0.0,
+     "horas_con_estres": 140.12,
+     "litros_drenados": 0.64
+    },
+    {
+     "nombre": "Tara, primera versión",
+     "regla": "sin_ayudas",
+     "litros": 2.12,
+     "dias_de_sed": 65.8,
+     "horas_con_estres": 1597.45,
+     "litros_drenados": 0.01
+    },
+    {
+     "nombre": "Horario perfecto",
+     "regla": "horario",
+     "litros": 5.94,
+     "dias_de_sed": 0.0,
+     "horas_con_estres": 0.0,
+     "litros_drenados": 0.51
+    },
+    {
+     "nombre": "Horario 30 % corto",
+     "regla": "horario_corto",
+     "litros": 4.16,
+     "dias_de_sed": 80.5,
+     "horas_con_estres": 1923.98,
+     "litros_drenados": 0.0
+    },
+    {
+     "nombre": "Horario 30 % largo",
+     "regla": "horario_largo",
+     "litros": 7.72,
+     "dias_de_sed": 0.0,
+     "horas_con_estres": 0.0,
+     "litros_drenados": 2.29
+    },
+    {
+     "nombre": "Humedad del aire",
+     "regla": "humedad",
+     "litros": 6.33,
+     "dias_de_sed": 5.3,
+     "horas_con_estres": 165.72,
+     "litros_drenados": 1.0
+    }
+   ]
+  },
+  {
+   "id": "crecimiento",
+   "titulo": "La planta crece 2 g al día",
+   "filas": [
+    {
+     "nombre": "Tara",
+     "regla": "tara",
+     "litros": 6.17,
+     "dias_de_sed": 0.0,
+     "horas_con_estres": 89.33,
+     "litros_drenados": 0.75
+    },
+    {
+     "nombre": "Tara, primera versión",
+     "regla": "sin_ayudas",
+     "litros": 3.29,
+     "dias_de_sed": 52.7,
+     "horas_con_estres": 1308.58,
+     "litros_drenados": 0.01
+    },
+    {
+     "nombre": "Horario perfecto",
+     "regla": "horario",
+     "litros": 5.94,
+     "dias_de_sed": 0.0,
+     "horas_con_estres": 0.0,
+     "litros_drenados": 0.51
+    },
+    {
+     "nombre": "Horario 30 % corto",
+     "regla": "horario_corto",
+     "litros": 4.16,
+     "dias_de_sed": 80.5,
+     "horas_con_estres": 1923.98,
+     "litros_drenados": 0.0
+    },
+    {
+     "nombre": "Horario 30 % largo",
+     "regla": "horario_largo",
+     "litros": 7.72,
+     "dias_de_sed": 0.0,
+     "horas_con_estres": 0.0,
+     "litros_drenados": 2.29
+    },
+    {
+     "nombre": "Humedad del aire",
+     "regla": "humedad",
+     "litros": 6.33,
+     "dias_de_sed": 5.3,
+     "horas_con_estres": 165.72,
+     "litros_drenados": 1.0
+    }
+   ]
+  }
+ ]
+}

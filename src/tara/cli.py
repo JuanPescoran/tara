@@ -1,4 +1,5 @@
 import argparse
+import json
 import sqlite3
 import sys
 import webbrowser
@@ -8,11 +9,14 @@ from datetime import datetime
 from pathlib import Path
 from typing import NoReturn
 
-from tara.comparacion import comparar
+from tara.comparacion import REGLAS, comparar, publicada
+from tara.control import calibracion_vigente, deshacer_correccion
 from tara.corridas import INICIO, MACETA_DE_EJEMPLO, grabar, simular
+from tara.cuidado import cuidar
 from tara.modelos import Calibracion, ErrorDeDatos, leer_calibracion
 from tara.panel import crear_servidor
 from tara.registro import Registro
+from tara.serie import ErrorDePlaca, Placa, abrir
 from tara.simulador import Falla, TipoFalla
 
 
@@ -84,17 +88,19 @@ def _analizador() -> argparse.ArgumentParser:
     s.add_argument(
         "--gramos-deriva", type=float, default=3.0, help="g por día de la falla deriva (o negativo)"
     )
+    s.add_argument("--crecimiento", type=float, default=0.0, help="g por día que gana la planta")
     s.add_argument("--registro", default=":memory:", help="archivo SQLite donde guardar")
     s.add_argument("--maceta", default="simulada", help="nombre en el registro")
     s.add_argument("--inicio", type=_fecha, default=INICIO)
 
-    c = ordenes.add_parser("comparar", help="Tara contra horario fijo y humedad del aire")
+    c = ordenes.add_parser("comparar", help="Tara contra su primera versión, horarios y humedad")
     c.add_argument("--dias", type=int, default=30)
     c.add_argument("--semillas", type=_semillas, default=list(range(1, 11)))
     c.add_argument("--calibracion", type=Path)
-    c.add_argument(
-        "--veces-horario", type=float, default=1.0, help="multiplica la dosis del horario fijo"
-    )
+    c.add_argument("--deriva", type=float, default=0.0, help="g por día que se corre la balanza")
+    c.add_argument("--crecimiento", type=float, default=0.0, help="g por día que gana la planta")
+    c.add_argument("--solo-tara", action="store_true", help="sin horarios ni humedad")
+    c.add_argument("--publicar", type=Path, help="escribe ahí las cifras de la página; tarda minutos")
 
     g = ordenes.add_parser("grabar", help="escribe las corridas que reproduce la página")
     g.add_argument("--destino", type=Path, default=Path("web/corridas"))
@@ -105,6 +111,20 @@ def _analizador() -> argparse.ArgumentParser:
     v.add_argument("--web", type=Path, default=Path("web"))
     v.add_argument("--abrir", action="store_true", help="abre también el navegador")
 
+    u = ordenes.add_parser("cuidar", help="cuida una maceta de verdad con la placa conectada")
+    u.add_argument("maceta")
+    u.add_argument("--puerto", required=True, help="COM3 en Windows, /dev/ttyUSB0 en Linux")
+    u.add_argument("--calibracion", type=Path, required=True)
+    u.add_argument("--registro", required=True)
+    u.add_argument("--cada", type=float, default=10, help="minutos entre vueltas")
+    u.add_argument("--vueltas", type=int, default=None, help="cuántas dar; sin esto, no para")
+
+    r = ordenes.add_parser("correcciones", help="qué corrigió Tara sola en los pesos de una maceta")
+    r.add_argument("maceta")
+    r.add_argument("--registro", required=True)
+    r.add_argument("--calibracion", type=Path)
+    r.add_argument("--deshacer", action="store_true", help="vuelve a tus pesos y deja de corregir")
+
     f = ordenes.add_parser("confirmar", help="ya revisaste la maceta: vuelve a permitir regar")
     f.add_argument("maceta")
     f.add_argument("--registro", required=True)
@@ -112,12 +132,36 @@ def _analizador() -> argparse.ArgumentParser:
     return raiz
 
 
+def _registro_de(ruta: str, maceta: str) -> Registro:
+    if not Path(ruta).is_file():
+        raise ErrorDeDatos(f"No existe el registro {ruta}.")
+    registro = Registro(ruta)
+    if maceta not in registro.macetas():
+        nombres = ", ".join(registro.macetas()) or "ninguna"
+        registro.cerrar()
+        raise ErrorDeDatos(f"No hay una maceta '{maceta}'. En el registro: {nombres}.")
+    return registro
+
+
+def _correcciones(registro: Registro, maceta: str, a_mano: Calibracion, deshacer: bool) -> None:
+    if deshacer:
+        deshacer_correccion(registro, maceta, a_mano, datetime.now())
+    for r in registro.referencias(maceta, a_mano):
+        print(f"{r.instante:%d/%m/%Y %H:%M}  {r.gramos:+7.1f} g  {r.estado}")
+    vigente = calibracion_vigente(registro, maceta, a_mano)
+    print(
+        f"Pesos a mano: llena {a_mano.llena:g} g, marchita {a_mano.marchita:g} g. "
+        f"Tara usa {vigente.llena:g} y {vigente.marchita:g}."
+    )
+
+
 def _ejecutar(a: argparse.Namespace) -> None:
     if a.orden == "simular":
         fallas = [replace(f, gramos_por_dia=a.gramos_deriva) for f in a.falla]
         with Registro(a.registro) as registro:
             corrida = simular(
-                _calibracion(a.calibracion), a.semilla, a.dias, fallas, registro, a.inicio, a.maceta
+                _calibracion(a.calibracion), a.semilla, a.dias, fallas, registro, a.inicio, a.maceta,
+                a.crecimiento,
             )
         for d in corrida.decisiones:
             dia, resto = divmod(d["t"], 24 * 60)
@@ -132,25 +176,33 @@ def _ejecutar(a: argparse.Namespace) -> None:
             print(f"Próximo riego estimado: {corrida.proximo_riego:%d/%m %H:%M}.")
         else:
             print("Próximo riego: sin datos suficientes o con un riego sin resolver.")
+    elif a.orden == "comparar" and a.publicar:
+        a.publicar.write_text(json.dumps(publicada(), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(a.publicar)
     elif a.orden == "comparar":
-        medidas = comparar(_calibracion(a.calibracion), a.semillas, a.dias, a.veces_horario)
+        reglas = tuple(REGLAS)[: 2 if a.solo_tara else None]
+        medidas = comparar(
+            _calibracion(a.calibracion), a.semillas, a.dias, a.deriva, a.crecimiento, reglas
+        )
         print(f"Maceta simulada, {a.dias} días, promedio de {len(a.semillas)} semillas.")
-        print(f"{'regla':<18}{'litros':>8}{'días de sed':>13}{'horas con estrés':>18}{'drenados L':>12}")
+        print(f"{'regla':<24}{'litros':>8}{'días de sed':>13}{'horas con estrés':>18}{'drenados L':>12}")
         for m in medidas:
             print(
-                f"{m.regla:<18}{m.litros:>8.2f}{m.dias_de_sed:>13.1f}"
+                f"{REGLAS[m.regla]:<24}{m.litros:>8.2f}{m.dias_de_sed:>13.1f}"
                 f"{m.horas_con_estres:>18.1f}{m.litros_drenados:>12.2f}"
             )
     elif a.orden == "grabar":
         for ruta in grabar(a.destino, a.semilla):
             print(ruta)
-    elif a.orden == "confirmar":
-        if not Path(a.registro).is_file():
-            raise ErrorDeDatos(f"No existe el registro {a.registro}.")
+    elif a.orden == "cuidar":
+        calibracion = _calibracion(a.calibracion)
         with Registro(a.registro) as registro:
-            if a.maceta not in registro.macetas():
-                nombres = ", ".join(registro.macetas()) or "ninguna"
-                raise ErrorDeDatos(f"No hay una maceta '{a.maceta}'. En el registro: {nombres}.")
+            cuidar(a.maceta, calibracion, Placa(abrir(a.puerto)), registro, a.cada, a.vueltas)
+    elif a.orden == "correcciones":
+        with _registro_de(a.registro, a.maceta) as registro:
+            _correcciones(registro, a.maceta, _calibracion(a.calibracion), a.deshacer)
+    elif a.orden == "confirmar":
+        with _registro_de(a.registro, a.maceta) as registro:
             print(f"Riegos confirmados: {registro.confirmar(a.maceta, a.ahora or datetime.now())}.")
     else:
         with crear_servidor(a.web, a.puerto) as servidor:
@@ -169,7 +221,7 @@ def principal(argumentos: Sequence[str] | None = None) -> int:
     a = _analizador().parse_args(argumentos)
     try:
         _ejecutar(a)
-    except ErrorDeDatos as error:
+    except (ErrorDeDatos, ErrorDePlaca) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 2
     except UnicodeDecodeError:
