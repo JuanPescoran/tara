@@ -1,10 +1,14 @@
 import math
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import datetime, timedelta
 from statistics import median
 
+from tara.habito import motivo_de_duda
 from tara.modelos import (
     FALLA_DE_AGUA,
+    RECALIBRAR,
+    REVISAR_BALANZA,
     RIEGO_DUDOSO,
     Accion,
     Calibracion,
@@ -23,6 +27,7 @@ FRACCION_QUE_DEBE_LLEGAR = 0.6
 LECTURAS_MINIMAS = 3
 LECTURAS_USADAS = 5
 DISPERSION_MINIMA_G = 10.0
+VIGENCIA_DE_CALIBRACION = timedelta(days=60)
 
 
 def validar(
@@ -148,7 +153,28 @@ def decidir(
     historial: Sequence[Riego],
     ahora: datetime,
 ) -> Decision:
-    """Decide REGAR, ESPERAR o NO_SE a partir del peso de la maceta."""
+    """Decide REGAR, ESPERAR o NO_SE a partir del peso de la maceta.
+
+    Una calibracion de mas de 60 dias no cambia la accion, pero agrega el aviso.
+    """
+    decision = _decidir(calibracion, lecturas, historial, ahora)
+    fecha = calibracion.calibrada_el
+    if fecha is None or ahora.date() - fecha <= VIGENCIA_DE_CALIBRACION:
+        return decision
+    return replace(
+        decision,
+        motivo=f"{decision.motivo.rstrip('.')}; la calibración tiene "
+        f"{(ahora.date() - fecha).days} días, vuelve a pesar.",
+        alerta=decision.alerta or RECALIBRAR,
+    )
+
+
+def _decidir(
+    calibracion: Calibracion,
+    lecturas: Sequence[Lectura],
+    historial: Sequence[Riego],
+    ahora: datetime,
+) -> Decision:
     lecturas, historial = validar(lecturas, historial, ahora)
     futuras = sum(x.instante > ahora for x in lecturas)
     lecturas = [x for x in lecturas if x.instante <= ahora]
@@ -233,6 +259,9 @@ def decidir(
     umbral = calibracion.p * disponible
     numeros |= {"peso_g": peso, "gastado_g": gastado}
     if gastado < umbral - 1e-9:
+        duda = motivo_de_duda(calibracion, lecturas, historial, ahora)
+        if duda:
+            return _no_se("deriva", f"{duda}: pésala a mano o recalibra.", numeros, REVISAR_BALANZA)
         return _esperar(
             "humedad_suficiente",
             f"Se gastaron {max(gastado, 0):.0f} g de agua y riego al llegar a {umbral:.0f} g.",

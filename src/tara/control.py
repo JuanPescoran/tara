@@ -2,10 +2,21 @@ from datetime import datetime, timedelta
 
 from tara.adaptadores import Balanza, Bomba
 from tara.decision import comprobar, decidir
-from tara.modelos import Accion, Calibracion, Decision, ErrorDeDatos, Estado
+from tara.habito import DIAS_DE_HABITO
+from tara.modelos import Accion, Calibracion, Decision, ErrorDeDatos, Estado, Lectura, Riego
 from tara.registro import Registro
 
 HISTORIA_PARA_DECIDIR = timedelta(hours=26)
+
+
+def lecturas_para_decidir(
+    registro: Registro, maceta: str, riegos: list[Riego], ahora: datetime
+) -> list[Lectura]:
+    """Todas las de las ultimas 26 horas y una por hora de los 10 dias anteriores."""
+    pendientes = [r.instante for r in riegos if r.estado is Estado.HECHO]
+    desde = min([ahora - HISTORIA_PARA_DECIDIR, *pendientes])
+    antes = registro.lecturas_por_hora(maceta, ahora - timedelta(days=DIAS_DE_HABITO), desde)
+    return antes + registro.lecturas(maceta, desde)
 
 
 def ciclo(
@@ -27,8 +38,7 @@ def ciclo(
     registro.descartar_futuras(maceta, ahora)
     registro.guardar_lectura(maceta, ahora, peso)
     riegos = registro.riegos(maceta)
-    desde = min([ahora - HISTORIA_PARA_DECIDIR] + [r.instante for r in riegos if r.estado is Estado.HECHO])
-    lecturas = registro.lecturas(maceta, desde)
+    lecturas = lecturas_para_decidir(registro, maceta, riegos, ahora)
     for riego in riegos:
         if riego.estado is Estado.INTENCION:
             registro.cambiar_estado(maceta, riego.instante, Estado.INTENCION, Estado.DUDOSO)

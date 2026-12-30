@@ -6,8 +6,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from tara.control import ciclo
-from tara.estimacion import VENTANA, proximo_riego
+from tara.control import ciclo, lecturas_para_decidir
+from tara.estimacion import proximo_riego
 from tara.modelos import Accion, Calibracion, ErrorDeDatos
 from tara.registro import Registro
 from tara.simulador import PASO_MINUTOS, Falla, MacetaSimulada, TipoFalla
@@ -28,6 +28,14 @@ class Corrida:
     bombeado_ml: float = 0.0
     drenado_ml: float = 0.0
     proximo_riego: datetime | None = None
+
+
+def _proximo(
+    calibracion: Calibracion, registro: Registro, maceta: str, ahora: datetime
+) -> datetime | None:
+    riegos = registro.riegos(maceta)
+    lecturas = lecturas_para_decidir(registro, maceta, riegos, ahora)
+    return proximo_riego(calibracion, lecturas, riegos, ahora)
 
 
 def simular(
@@ -78,12 +86,7 @@ def simular(
         if clave != anterior or clave[0] == Accion.REGAR:
             proximo = None
             if clave[0] != "APAGADO":
-                proximo = proximo_riego(
-                    calibracion,
-                    registro.lecturas(maceta, sim.instante - VENTANA),
-                    registro.riegos(maceta),
-                    sim.instante,
-                )
+                proximo = _proximo(calibracion, registro, maceta, sim.instante)
             corrida.decisiones.append(
                 {"t": minuto, "accion": clave[0], "codigo": clave[1], "alerta": clave[2], **evento,
                  "proximo_riego": proximo.isoformat(timespec="minutes") if proximo else None}
@@ -92,12 +95,7 @@ def simular(
         corrida.fotogramas.append(
             {"t": minuto, "peso": round(sim.peso, 1), "lectura": lectura, "luz": round(sim.luz, 3)}
         )
-    corrida.proximo_riego = proximo_riego(
-        calibracion,
-        registro.lecturas(maceta, sim.instante - VENTANA),
-        registro.riegos(maceta),
-        sim.instante,
-    )
+    corrida.proximo_riego = _proximo(calibracion, registro, maceta, sim.instante)
     corrida.bombeado_ml = sim.bombeada
     corrida.drenado_ml = sim.drenada
     return corrida

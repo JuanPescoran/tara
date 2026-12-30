@@ -89,7 +89,7 @@ def test_no_usa_pesos_de_antes_del_riego(maceta):
      {"caudal_ml_s": 0}, {"llena": float("nan")}, {"llena": "1500"}, {"p": True}],
 )
 def test_calibracion_incoherente(cambio):
-    datos = {"llena": 1500, "marchita": 1200, "tope_diario_ml": 400, "caudal_ml_s": 8} | cambio
+    datos = {"llena": 1500, "marchita": 1200, "tope_diario_ml": 400, "caudal_ml_s": 8, "calibrada_el": "2026-01-05"} | cambio
     with pytest.raises(ErrorDeDatos, match=next(iter(cambio))):
         Calibracion.desde_dict(datos)
 
@@ -110,7 +110,7 @@ def test_datos_mal_formados(maceta):
     [{"tope_diario_ml": 14}, {"caudal_ml_s": 1e-300}, {"caudal_ml_s": 501}, {"llena": 10**400}],
 )
 def test_valores_absurdos_se_rechazan(cambio):
-    datos = {"llena": 1500, "marchita": 1200, "tope_diario_ml": 400, "caudal_ml_s": 8} | cambio
+    datos = {"llena": 1500, "marchita": 1200, "tope_diario_ml": 400, "caudal_ml_s": 8, "calibrada_el": "2026-01-05"} | cambio
     with pytest.raises(ErrorDeDatos, match=next(iter(cambio))):
         Calibracion.desde_dict(datos)
 

@@ -22,6 +22,7 @@ class TipoFalla(StrEnum):
     SENSOR_CERO = "sensor_cero"
     CORTE_DE_LUZ = "corte_de_luz"
     MACETA_LEVANTADA = "maceta_levantada"
+    DERIVA = "deriva"
 
 
 @dataclass(frozen=True)
@@ -31,6 +32,10 @@ class Falla:
     tipo: TipoFalla
     desde_min: float
     hasta_min: float = math.inf
+    gramos_por_dia: float = 3.0
+
+    def __post_init__(self) -> None:
+        numero("gramos_por_dia", self.gramos_por_dia)
 
 
 class MacetaSimulada:
@@ -74,6 +79,14 @@ class MacetaSimulada:
         """Indica si esa falla esta activa ahora."""
         minuto = (self.instante - self.inicio).total_seconds() / 60
         return any(f.tipo is tipo and f.desde_min <= minuto < f.hasta_min for f in self.fallas)
+
+    def _desvio(self) -> float:
+        minuto = (self.instante - self.inicio).total_seconds() / 60
+        return sum(
+            f.gramos_por_dia * (minuto - f.desde_min) / 1440
+            for f in self.fallas
+            if f.tipo is TipoFalla.DERIVA and f.desde_min <= minuto < f.hasta_min
+        )
 
     def _clima(self) -> random.Random:
         return random.Random(f"clima-{self.semilla}-{(self.instante - self.inicio).days}")
@@ -127,7 +140,7 @@ class MacetaSimulada:
             return self._ultima
         if self.falla(TipoFalla.MACETA_LEVANTADA):
             return round(abs(self._ruido.gauss(0, self.ruido_g)), 1)
-        self._ultima = round(self.peso + self._ruido.gauss(0, self.ruido_g), 1)
+        self._ultima = round(self.peso + self._desvio() + self._ruido.gauss(0, self.ruido_g), 1)
         return self._ultima
 
     def bombear(self, segundos: float) -> None:
