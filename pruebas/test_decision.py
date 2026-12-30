@@ -153,3 +153,9 @@ def test_propiedad_sensor_en_cero_nunca_riega(n):
     maceta = Calibracion(1000, 100, tope_diario_ml=999, caudal_ml_s=8)
     for cero in (0, 0.0, 1.5, 49):
         assert decidir(maceta, serie([cero] * n), [], AHORA).accion is Accion.NO_SE
+
+
+def test_el_agua_que_llega_despues_de_30_minutos_no_cuenta(maceta):
+    riego = Riego(AHORA - timedelta(minutes=40), 165, Estado.HECHO, peso_antes=1300)
+    lecturas = serie([1300, 1300.1, 1300, 1465])
+    assert decidir(maceta, lecturas, [riego], AHORA).alerta == "FALLA_DE_AGUA"
