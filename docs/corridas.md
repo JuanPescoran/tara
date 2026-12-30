@@ -37,9 +37,9 @@ Vale desde su `t` hasta la siguiente. El motivo y los números son los de ese pr
 |---|---|
 | `t` | Minuto |
 | `accion` | `REGAR`, `ESPERAR`, `NO_SE` o `APAGADO` (corte de luz) |
-| `codigo` | `regar`, `humedad_suficiente`, `comprobando`, `falla_de_agua`, `riego_dudoso`, `tope_diario`, `dosis_minima`, `sin_lecturas`, `lectura_vieja`, `pocas_lecturas`, `peso_imposible`, `sensor_pegado`, `dispersion`, `reloj`, `ocupada`, `sin_luz` |
-| `alerta` | `null`, `FALLA_DE_AGUA` o `RIEGO_DUDOSO` |
+| `codigo` | `regar`, `humedad_suficiente`, `comprobando`, `falla_de_agua`, `riego_dudoso`, `tope_diario`, `dosis_minima`, `deriva`, `sin_lecturas`, `lectura_vieja`, `pocas_lecturas`, `peso_imposible`, `sensor_pegado`, `dispersion`, `reloj`, `ocupada`, `sin_luz` |
+| `alerta` | `null`, `FALLA_DE_AGUA`, `RIEGO_DUDOSO`, `REVISAR_BALANZA` o `RECALIBRAR` |
 | `motivo` | Frase para mostrar |
 | `ml`, `segundos` | 0 salvo en `REGAR` |
-| `numeros` | Según el caso: `disponible_g`, `umbral_gastado_g`, `usado_24h_ml`, `tope_diario_ml`, `lecturas`, `dispersion_g`, `peso_g`, `gastado_g`, `dosis_sin_tope_ml`. Puede venir vacío |
+| `numeros` | Según el caso: `disponible_g`, `umbral_gastado_g`, `usado_24h_ml`, `tope_diario_ml`, `lecturas`, `dispersion_g`, `peso_g`, `gastado_g`, `dosis_sin_tope_ml`, `lecturas_descartadas`. Puede venir vacío |
 | `proximo_riego` | Fecha ISO estimada o `null` si no hay datos suficientes |

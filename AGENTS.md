@@ -11,7 +11,7 @@ Riego de macetas que decide por el peso. Python 3.11+, solo biblioteca estándar
 
 ## Mapa
 - `src/tara/decision.py` decide; `control.py` es el ciclo; `registro.py` SQLite.
-- `modelos.py` datos y validación; `estimacion.py`; `fao56.py`.
+- `modelos.py` datos y validación; `habito.py` deriva; `estimacion.py`; `fao56.py`.
 - `simulador.py`, `corridas.py`, `comparacion.py`, `panel.py`, `cli.py`.
 - `web/` la página, sin dependencias; lee `web/corridas/` (formato en `docs/corridas.md`).
 - `docs/decisiones.md` cada decisión.

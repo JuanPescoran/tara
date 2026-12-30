@@ -14,6 +14,9 @@ Propuestas de Claude al construir el núcleo; se pueden cambiar.
 | Un riego a medias o sin lecturas para comprobarlo queda dudoso hasta que alguien confirme | No se sabe cuánta agua entró | Deducirlo del peso al volver |
 | Un riego fallido o dudoso cuenta en el tope | Puede que parte del agua haya llegado | Descontarlo al confirmar |
 | Una lectura futura se aparta; un riego futuro bloquea hasta `confirmar` | Una lectura mala no debe parar el riego; un riego mal fechado puede haber sido reciente | Borrar el registro; reescribir su fecha |
+| Deriva: se avisa por el hábito (doble del intervalo, o medio consumo en 2 días contra la mediana de hasta 8 días antes), solo cuando el peso dice no regar | La balanza sola no puede medirla; así el aviso nunca frena un riego que el peso pide | Comparar contra un peso patrón que no hay |
+| El aviso de deriva no queda fijado | Se quita al regar o recalibrar, sin otro estado que guardar | Bloqueo hasta confirmar, que alargaría las falsas alarmas |
+| La calibración vencida avisa y no bloquea | Dejar de regar por fecha secaría una maceta sana | `NO_SE` a los 60 días |
 | Comando extra `confirmar` | El bloqueo necesita una salida | Borrar el registro |
 | Dosis redondeada hacia abajo a 0.1 mL | Nunca pasa el tope y permite 172.5 mL | Redondeo al más cercano |
 | El panel sirve archivos estáticos y graba las corridas si faltan | La misma página vale para GitHub Pages | Una API sobre el registro |
@@ -27,6 +30,7 @@ Propuestas de Claude al construir el núcleo; se pueden cambiar.
 - Lo que pasa de `llena` drena a la mitad cada 5 minutos.
 - Ruido de la balanza: desviación de 1 g.
 - El Ks usa el mismo `p` de la calibración.
+- La falla `deriva` suma a la lectura los gramos por día desde que empieza.
 
 ## Comparación
 
