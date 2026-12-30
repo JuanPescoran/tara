@@ -70,8 +70,8 @@ function contar() {
     estado.decision = d;
     $("decision").dataset.accion = d.alerta ? "ALERTA" : d.accion;
     $("veredicto").textContent = titular(d);
-    $("motivo").textContent = d.motivo;
   }
+  $("motivo").textContent = estado.t - d.t < 30 ? d.motivo : `${d.motivo} (Dicho el ${hora(d.t)}.)`;
   const filas = [
     ["Agua real en la maceta", `${numero.format(Math.max(0, agua))} de ${numero.format(total)} g`],
     ["Riega al bajar de", `${numero.format(c.peso_de_riego)} g`],
