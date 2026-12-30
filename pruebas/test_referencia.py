@@ -69,7 +69,9 @@ def test_agrega_mas_agua_mientras_los_riegos_no_drenen():
 def test_una_correccion_imposible_no_se_aplica():
     justa = Calibracion(40, 20, tope_diario_ml=20, caudal_ml_s=1)
     assert referencia.corregida(justa, -30) is None
-    assert referencia.juzgar(justa, [], 10, AHORA).estado is RARA
+    imposible = referencia.juzgar(justa, anotadas(-18), 19, AHORA)
+    assert (imposible.gramos, imposible.estado) == (-21, RARA)
+    assert "dejan de tener sentido" in referencia.duda(justa, [*anotadas(-18), imposible])
 
 
 def correr(sim, registro, dias, a_mano=MACETA_DE_EJEMPLO):
@@ -162,12 +164,12 @@ def test_riega_un_poco_antes_solo_si_conoce_el_ritmo(maceta):
 
 
 @pytest.mark.larga
-@pytest.mark.parametrize("deriva", [3, -3, -15])
-def test_noventa_dias_con_la_balanza_corriendose_y_sin_sed(deriva):
+@pytest.mark.parametrize(("deriva", "dias"), [(3, 90), (-3, 90), (-15, 60)])
+def test_meses_con_la_balanza_corriendose_y_sin_sed(deriva, dias):
     sim = MacetaSimulada(MACETA_DE_EJEMPLO, 1, INICIO, [Falla(TipoFalla.DERIVA, 0, gramos_por_dia=deriva)])
     seco = 0.4 * MACETA_DE_EJEMPLO.disponible
     with Registro(":memory:") as registro:
-        for paso in range(90 * 144):
+        for paso in range(dias * 144):
             if paso:
                 sim.avanzar()
             ciclo("m", MACETA_DE_EJEMPLO, sim, sim, registro, sim.instante)

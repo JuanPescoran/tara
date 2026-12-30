@@ -96,6 +96,8 @@ def duda(a_mano: Calibracion, referencias: Sequence[Referencia]) -> str | None:
     if not referencias or referencias[-1].estado is not EstadoDeReferencia.RARA:
         return None
     salto = referencias[-1].gramos - correccion(referencias)
+    if abs(salto) <= FRACCION_POR_VEZ * a_mano.disponible:
+        return f"Ya tendría que corregir {referencias[-1].gramos:+.0f} g y con eso tus pesos dejan de tener sentido"
     return (
         f"Recién drenada marcó {abs(salto):.0f} g {'más' if salto > 0 else 'menos'} de lo esperado "
         f"y solo corrijo hasta {FRACCION_POR_VEZ * a_mano.disponible:.0f} g por vez"
