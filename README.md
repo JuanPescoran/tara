@@ -165,6 +165,7 @@ Las corridas de 90 días van aparte, con `python -m pytest -m larga`, y tardan v
 - [FAO-56, ejemplo 37](https://www.fao.org/4/x0490e/x0490e0e.htm): 160 mm disponibles, p 0.40, 55 mm agotados y 6 mm/día sin riego dan al día 10 Ks 0.62 y 104.5 mm. El módulo `fao56` da lo mismo, y el simulador queda a menos de 2 mm.
 - [Universidad de California, S. Tjosvold, 2015](https://ucnfanews.ucanr.edu/Articles/Regional_Report_Santa_Cruz_Monterey_Cos/Summer_2015_-_A_simple_approach_to_knowing_when_to_irrigate_ornamental_potted_crops/): con 300 mL disponibles se riega al perder la mitad, y se añade a menudo 10 a 15 % para lavar. Tara da 165 mL con 10 % y 172.5 mL con 15 %.
 - Propiedades con casos al azar: no se pasa el tope de 24 horas, sin `REGAR` la dosis es cero, un sensor en cero no riega y el agua del simulador se conserva.
+- Alguien pone una piedra en la maceta: una de 40 g se corrige sola en el siguiente riego que drena; una de 100 g se avisa el mismo día.
 - Corte entre la intención y el final, incluido un proceso matado.
 - El firmware se prueba corriendo su propio archivo con pines, reloj y HX711 simulados: una semana entera de riegos pasa por él, y también cables que se sueltan, respuestas que se pierden y una computadora que desaparece con la bomba abierta.
 
@@ -179,7 +180,7 @@ python pruebas/recorrer_pantalla.py
 
 - **No se probó con hardware.** El programa de la placa está probado con un puerto simulado; todavía no con una placa. Un relé pegado o una manguera rota no los detiene ningún programa: usa un depósito que no pueda inundar nada.
 - Hace falta una celda de carga por maceta.
-- **Una balanza que se corre más de unos 5 g al día puede secar la planta antes de que Tara avise.** Los primeros días, sin hábito que comparar, no hay aviso.
+- **Una balanza que marca más de unos 5 g de más cada día puede secar la planta antes de que Tara avise.** Los primeros días, sin hábito que comparar, no hay aviso.
 - La referencia supone que, al drenar, la tierra quedó llena. Si está tan seca que el agua pasa de largo, o si la maceta se queda parada en un plato con agua, la corrección sale mal.
 - Corrige el peso de la planta que crece, pero no que ahora beba más o que las raíces ocupen el sitio del agua. Vuelve a pesar a mano de vez en cuando: el aviso sale a los 60 días.
 - Hallar el punto marchito estresa la planta: empieza con un valor prudente.

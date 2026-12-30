@@ -118,6 +118,22 @@ def test_la_duda_queda_abierta_hasta_regar_o_confirmar():
         assert registro.duda("m", MACETA_DE_EJEMPLO) is None
 
 
+@pytest.mark.parametrize(("piedra", "corrige"), [(40, True), (100, False)])
+def test_alguien_pone_una_piedra_en_la_maceta(piedra, corrige):
+    sim = MacetaSimulada(MACETA_DE_EJEMPLO, 2, INICIO)
+    leer = sim.leer
+    sim.leer = lambda: leer() + (piedra if sim.instante >= INICIO + timedelta(days=6) else 0)
+    with Registro(":memory:") as registro:
+        decisiones = correr(sim, registro, 13)
+        ultima = registro.referencias("m")[-1]
+    avisos = [i / 144 for i, d in enumerate(decisiones) if d.alerta == "REVISAR_BALANZA"]
+    if corrige:
+        assert ultima.estado is APLICADA and ultima.gramos == pytest.approx(piedra, abs=4)
+        assert sim.agua > 100
+    else:
+        assert 6 <= avisos[0] < 7 and decisiones[-1].alerta == "REVISAR_BALANZA"
+
+
 def test_un_registro_de_la_primera_version_se_abre(tmp_path):
     import sqlite3
 
