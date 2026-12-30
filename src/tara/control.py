@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 
 from tara.adaptadores import Balanza, Bomba
 from tara.decision import comprobar, decidir
-from tara.modelos import Accion, Calibracion, Decision, Estado
+from tara.modelos import Accion, Calibracion, Decision, ErrorDeDatos, Estado
 from tara.registro import Registro
 
 HISTORIA_PARA_DECIDIR = timedelta(hours=26)
@@ -21,7 +21,10 @@ def ciclo(
     Llamar de a una por maceta. Un riego que quedo en intencion (se corto a
     mitad) pasa a dudoso y no se repite.
     """
-    registro.guardar_lectura(maceta, ahora, balanza.leer())
+    peso = balanza.leer()
+    if not isinstance(peso, (int, float)):
+        raise ErrorDeDatos(f"La balanza devolvió {peso!r} y esperaba un peso en gramos.")
+    registro.guardar_lectura(maceta, ahora, peso)
     riegos = registro.riegos(maceta)
     desde = min([ahora - HISTORIA_PARA_DECIDIR] + [r.instante for r in riegos if r.estado is Estado.HECHO])
     lecturas = registro.lecturas(maceta, desde)

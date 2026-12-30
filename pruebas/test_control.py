@@ -7,7 +7,7 @@ import pytest
 
 from tara.control import ciclo
 from tara.estimacion import proximo_riego
-from tara.modelos import Accion, Calibracion, Estado, Riego
+from tara.modelos import Accion, Calibracion, ErrorDeDatos, Estado, Riego
 from tara.registro import Registro
 from tara.simulador import Falla, MacetaSimulada, TipoFalla
 
@@ -115,3 +115,10 @@ def test_estima_el_proximo_riego():
         assert proximo_riego(MACETA, lecturas[-100:], riegos, sim.instante) is None
         falla = [*riegos, Riego(sim.instante, 10, Estado.FALLA)]
         assert proximo_riego(MACETA, lecturas, falla, sim.instante) is None
+
+
+def test_una_balanza_que_no_da_un_numero_se_dice():
+    sim = MacetaSimulada(MACETA, 1, INICIO)
+    sim.leer = lambda: None
+    with Registro(":memory:") as registro, pytest.raises(ErrorDeDatos, match="balanza"):
+        ciclo("m", MACETA, sim, sim, registro, INICIO)

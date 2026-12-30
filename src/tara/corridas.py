@@ -26,6 +26,7 @@ class Corrida:
     riegos: int = 0
     bombeado_ml: float = 0.0
     drenado_ml: float = 0.0
+    proximo_riego: datetime | None = None
 
 
 def simular(
@@ -90,6 +91,12 @@ def simular(
         corrida.fotogramas.append(
             {"t": minuto, "peso": round(sim.peso, 1), "lectura": lectura, "luz": round(sim.luz, 3)}
         )
+    corrida.proximo_riego = proximo_riego(
+        calibracion,
+        registro.lecturas(maceta, sim.instante - VENTANA),
+        registro.riegos(maceta),
+        sim.instante,
+    )
     corrida.bombeado_ml = sim.bombeada
     corrida.drenado_ml = sim.drenada
     return corrida

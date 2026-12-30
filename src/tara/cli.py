@@ -122,6 +122,10 @@ def _ejecutar(a: argparse.Namespace) -> None:
             f"Riegos: {corrida.riegos}. Bombeado: {corrida.bombeado_ml:.0f} mL. "
             f"Drenado: {corrida.drenado_ml:.0f} mL."
         )
+        if corrida.proximo_riego:
+            print(f"Próximo riego estimado: {corrida.proximo_riego:%d/%m %H:%M}.")
+        else:
+            print("Próximo riego: sin datos suficientes o con un riego sin resolver.")
     elif a.orden == "comparar":
         medidas = comparar(_calibracion(a.calibracion), a.semillas, a.dias, a.veces_horario)
         print(f"Maceta simulada, {a.dias} días, promedio de {len(a.semillas)} semillas.")

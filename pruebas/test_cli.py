@@ -75,6 +75,8 @@ def test_simular_guarda_y_confirmar_libera(tmp_path, capsys):
     assert principal(["confirmar", "otra", "--registro", registro]) == 2
     assert principal(["confirmar", "simulada", "--registro", registro]) == 0
     assert "Riegos confirmados: 1" in capsys.readouterr().out
+    assert principal(["simular", "--dias", "4"]) == 0
+    assert "Próximo riego estimado" in capsys.readouterr().out
 
 
 def test_el_panel_sirve_solo_en_local(tmp_path):
