@@ -6,8 +6,9 @@ from datetime import datetime, timedelta
 import pytest
 
 from tara.control import ciclo
+from tara.decision import decidir
 from tara.estimacion import proximo_riego
-from tara.modelos import Accion, Calibracion, ErrorDeDatos, Estado, Riego
+from tara.modelos import Accion, Calibracion, ErrorDeDatos, Estado, Lectura, Riego
 from tara.registro import Registro
 from tara.simulador import Falla, MacetaSimulada, TipoFalla
 
@@ -122,3 +123,16 @@ def test_una_balanza_que_no_da_un_numero_se_dice():
     sim.leer = lambda: None
     with Registro(":memory:") as registro, pytest.raises(ErrorDeDatos, match="balanza"):
         ciclo("m", MACETA, sim, sim, registro, INICIO)
+
+
+@pytest.mark.parametrize(("horas", "cabe"), [(23, False), (25, True)])
+def test_el_tope_cuenta_24_horas_aunque_cruce_la_medianoche(horas, cabe):
+    antes = datetime(2026, 1, 5, 23, 50)
+    ahora = antes + timedelta(hours=horas)
+    with Registro(":memory:") as registro:
+        assert registro.anotar_intencion("m", antes, 400, 1300, 400)
+        registro.cambiar_estado("m", antes, Estado.INTENCION, Estado.COMPROBADO)
+        assert registro.anotar_intencion("m", ahora, 100, 1300, 400) is cabe
+    lecturas = [Lectura(ahora - timedelta(minutes=m), 1300 + m / 100) for m in (20, 10, 0)]
+    decision = decidir(MACETA, lecturas, [Riego(antes, 400)], ahora)
+    assert (decision.accion is Accion.REGAR) is cabe
