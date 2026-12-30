@@ -86,6 +86,15 @@ class Registro:
         )
         return [Lectura(datetime.fromisoformat(i), g) for i, g in filas]
 
+    def lecturas_por_hora(self, maceta: str, desde: datetime, hasta: datetime) -> list[Lectura]:
+        """La primera lectura de cada hora entre desde (incluido) y hasta (excluido)."""
+        filas = self._db.execute(
+            "SELECT instante, gramos, MIN(t) FROM lecturas WHERE maceta = ? AND t >= ? AND t < ? "
+            "GROUP BY CAST(t / 3600 AS INTEGER) ORDER BY 3",
+            (maceta, _t(desde), _t(hasta)),
+        )
+        return [Lectura(datetime.fromisoformat(i), g) for i, g, _ in filas]
+
     def riegos(self, maceta: str) -> list[Riego]:
         """Todos los riegos de una maceta, en orden."""
         filas = self._db.execute(

@@ -2,7 +2,7 @@ import json
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field, fields
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 
 PESO_MAXIMO_G = 200_000.0
@@ -42,9 +42,21 @@ class Calibracion:
     caudal_ml_s: float
     p: float = 0.5
     lavado: float = 0.1
+    calibrada_el: date | None = None
 
     def __post_init__(self) -> None:
+        if isinstance(self.calibrada_el, str):
+            try:
+                object.__setattr__(self, "calibrada_el", date.fromisoformat(self.calibrada_el))
+            except ValueError:
+                raise ErrorDeDatos(
+                    f"calibrada_el debe ser una fecha como 2026-01-05 y llegó {self.calibrada_el!r}."
+                ) from None
+        if self.calibrada_el is not None and type(self.calibrada_el) is not date:
+            raise ErrorDeDatos("calibrada_el debe ser una fecha, como 2026-01-05.")
         for campo in fields(self):
+            if campo.name == "calibrada_el":
+                continue
             object.__setattr__(self, campo.name, numero(campo.name, getattr(self, campo.name)))
         if self.marchita <= 0:
             raise ErrorDeDatos("marchita debe ser mayor que 0 g: pesa la maceta con su tierra.")
@@ -111,7 +123,8 @@ class Calibracion:
             raise ErrorDeDatos("La calibración debe ser un objeto JSON con llena, marchita, etc.")
         conocidos = {c.name for c in fields(cls)}
         sobran = sorted(set(datos) - conocidos)
-        faltan = sorted({"llena", "marchita", "tope_diario_ml", "caudal_ml_s"} - set(datos))
+        obligatorios = {"llena", "marchita", "tope_diario_ml", "caudal_ml_s", "calibrada_el"}
+        faltan = sorted(obligatorios - {k for k, v in datos.items() if v is not None})
         if sobran:
             raise ErrorDeDatos(f"La calibración tiene datos que no conozco: {', '.join(sobran)}.")
         if faltan:
@@ -171,6 +184,8 @@ class Accion(StrEnum):
 
 FALLA_DE_AGUA = "FALLA_DE_AGUA"
 RIEGO_DUDOSO = "RIEGO_DUDOSO"
+REVISAR_BALANZA = "REVISAR_BALANZA"
+RECALIBRAR = "RECALIBRAR"
 
 
 @dataclass(frozen=True)

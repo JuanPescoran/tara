@@ -3,6 +3,7 @@ import sqlite3
 import sys
 import webbrowser
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from typing import NoReturn
@@ -80,6 +81,9 @@ def _analizador() -> argparse.ArgumentParser:
     s.add_argument("--semilla", type=int, default=1)
     s.add_argument("--falla", type=_falla, action="append", default=[], help="tipo[:hora[:duracion]]")
     s.add_argument("--calibracion", type=Path, help="archivo JSON de la maceta")
+    s.add_argument(
+        "--gramos-deriva", type=float, default=3.0, help="g por día de la falla deriva (o negativo)"
+    )
     s.add_argument("--registro", default=":memory:", help="archivo SQLite donde guardar")
     s.add_argument("--maceta", default="simulada", help="nombre en el registro")
     s.add_argument("--inicio", type=_fecha, default=INICIO)
@@ -110,9 +114,10 @@ def _analizador() -> argparse.ArgumentParser:
 
 def _ejecutar(a: argparse.Namespace) -> None:
     if a.orden == "simular":
+        fallas = [replace(f, gramos_por_dia=a.gramos_deriva) for f in a.falla]
         with Registro(a.registro) as registro:
             corrida = simular(
-                _calibracion(a.calibracion), a.semilla, a.dias, a.falla, registro, a.inicio, a.maceta
+                _calibracion(a.calibracion), a.semilla, a.dias, fallas, registro, a.inicio, a.maceta
             )
         for d in corrida.decisiones:
             dia, resto = divmod(d["t"], 24 * 60)
