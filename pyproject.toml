@@ -13,6 +13,9 @@ requires-python = ">=3.11"
 dependencies = []
 authors = [{ name = "Juan Pescoran" }]
 
+[project.optional-dependencies]
+placa = ["pyserial>=3.5"]
+
 [project.scripts]
 tara = "tara.cli:principal"
 
@@ -20,6 +23,8 @@ tara = "tara.cli:principal"
 where = ["src"]
 
 [tool.pytest.ini_options]
+addopts = "-m 'not larga'"
+markers = ["larga: corridas de 90 días; van aparte con -m larga"]
 testpaths = ["pruebas"]
 pythonpath = ["src"]
 
@@ -27,3 +32,7 @@ pythonpath = ["src"]
 strict = true
 files = ["src"]
 python_version = "3.11"
+
+[[tool.mypy.overrides]]
+module = "serial"
+ignore_missing_imports = true
