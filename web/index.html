@@ -55,13 +55,17 @@
   <section class="comparacion" aria-labelledby="t-comparacion">
     <h2 id="t-comparacion">Empata con un horario perfecto. Gana cuando el horario falla</h2>
     <p id="c-intro">Cargando la comparación…</p>
+    <fieldset class="casos">
+      <legend>¿Qué pasa en esos meses?</legend>
+      <div id="casos"></div>
+    </fieldset>
     <div class="tabla" tabindex="0" role="region" aria-label="Tabla de la comparación">
       <table>
         <thead><tr><th scope="col">Regla</th><th scope="col">Litros</th><th scope="col">Días de sed</th><th scope="col">Horas con estrés</th><th scope="col">Litros drenados</th></tr></thead>
         <tbody id="c-filas"></tbody>
       </table>
     </div>
-    <p>El horario perfecto conoce cuánto gasta la maceta simulada. En tu casa ese dato no lo tienes. Con él exacto, Tara no le gana: el horario deja menos horas de estrés.</p>
+    <p>El horario perfecto conoce cuánto gasta la maceta simulada. En tu casa ese dato no lo tienes. Con él exacto, Tara no le gana: el horario deja menos horas de estrés. La primera versión de Tara no se corregía sola.</p>
   </section>
 
   <section aria-labelledby="t-calculo">
@@ -69,13 +73,18 @@
     <p>Maceta llena 1500 g, límite seco 1200 g: caben 300 g de agua. Al pesar 1350 g ya gastó 150 g, la mitad. Riega esos 150 g más un 10 % para lavar sales: 165 mL. A los 30 minutos vuelve a pesar; si no subió al menos 99 g, se detiene y avisa.</p>
   </section>
 
+  <section aria-labelledby="t-referencia">
+    <h2 id="t-referencia">La propia maceta sirve de pesa</h2>
+    <p>Recién regada y ya escurrida, una maceta siempre pesa lo mismo. Si marca 9 g de más, o se corrió la balanza o creció la planta, y en los dos casos basta con mover los pesos 9 g. Tara lo hace solo si vio que el agua drenó: el peso llegó a un máximo y bajó hasta quedarse quieto. Un salto de más de 45 g no lo corrige y te avisa.</p>
+  </section>
+
   <section aria-labelledby="t-limites">
     <h2 id="t-limites">Todavía no toca una maceta de verdad</h2>
     <ul>
-      <li>No se probó con hardware: la balanza y la bomba son simuladas.</li>
+      <li>El programa de la placa está escrito y probado con una placa simulada, todavía no con una real.</li>
       <li>Hace falta una celda de carga por maceta.</li>
-      <li>La planta crece y hay que recalibrar.</li>
-      <li>Una balanza que se corre puede secar la planta antes de que Tara avise.</li>
+      <li>Si la balanza se corre más de unos 5 g al día, no alcanza a corregirse: avisa cuando la planta ya puede tener sed.</li>
+      <li>Si la tierra está tan seca que el agua pasa de largo, la referencia engaña.</li>
       <li>Esta página reproduce corridas grabadas; no muestra tu registro.</li>
       <li>En el dibujo, la balanza baja mucho más de lo real para que se note.</li>
     </ul>
