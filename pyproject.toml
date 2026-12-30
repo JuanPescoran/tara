@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tara"
+version = "0.1.0"
+description = "Riego de macetas que decide por el peso"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = []
+authors = [{ name = "Juan Pescoran" }]
+
+[project.scripts]
+tara = "tara.cli:principal"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["pruebas"]
+pythonpath = ["src"]
+
+[tool.mypy]
+strict = true
+files = ["src"]
+python_version = "3.11"
