@@ -232,9 +232,10 @@ def _decidir(
             "¿levantaron la maceta o falló el sensor?",
             numeros,
         )
-    iguales = []
+    iguales: list[datetime] = []
     for lectura in reversed(lecturas):
-        if lectura.gramos != lecturas[-1].gramos:
+        hueco = iguales and iguales[-1] - lectura.instante > VIGENCIA
+        if lectura.gramos != lecturas[-1].gramos or hueco:
             break
         iguales.append(lectura.instante)
     if len(iguales) >= LECTURAS_MINIMAS and iguales[0] - iguales[-1] >= PEGADO:

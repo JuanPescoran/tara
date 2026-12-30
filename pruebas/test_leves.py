@@ -1,9 +1,13 @@
+from datetime import timedelta
+
+from conftest import AHORA, serie
 import pytest
 
 from tara.cli import principal
 from tara.control import ciclo
 from tara.corridas import ESCENARIOS, INICIO, MACETA_DE_EJEMPLO, simular
-from tara.modelos import ErrorDeDatos, leer_calibracion
+from tara.decision import decidir
+from tara.modelos import ErrorDeDatos, Lectura, leer_calibracion
 from tara.registro import Registro
 from tara.simulador import MacetaSimulada
 
@@ -34,3 +38,9 @@ def test_una_balanza_con_un_numero_enorme_se_dice():
 def test_veces_horario_absurdo_se_rechaza(capsys):
     assert principal(["comparar", "--veces-horario", "1e308", "--dias", "1"]) == 2
     assert "veces_horario" in capsys.readouterr().err
+
+
+def test_pegado_solo_si_se_observo_sin_huecos(maceta):
+    viejo = Lectura(AHORA - timedelta(days=3), 1400)
+    d = decidir(maceta, [viejo, *serie([1400, 1400, 1400])], [], AHORA)
+    assert d.codigo == "humedad_suficiente"
