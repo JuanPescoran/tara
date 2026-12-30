@@ -49,3 +49,9 @@ def test_pegado_solo_si_se_observo_sin_huecos(maceta):
 def test_dos_pesos_en_el_mismo_instante_no_dependen_del_orden(maceta):
     lecturas = [*serie([1300, 1300, 1300]), Lectura(AHORA, 1400)]
     assert decidir(maceta, lecturas, [], AHORA) == decidir(maceta, lecturas[::-1], [], AHORA)
+
+
+def test_la_bomba_simulada_no_acepta_tiempo_negativo():
+    sim = MacetaSimulada(MACETA_DE_EJEMPLO, 1, INICIO)
+    with pytest.raises(ErrorDeDatos, match="segundos"):
+        sim.bombear(-100)
