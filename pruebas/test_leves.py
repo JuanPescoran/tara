@@ -1,5 +1,6 @@
 import pytest
 
+from tara.cli import principal
 from tara.control import ciclo
 from tara.corridas import ESCENARIOS, INICIO, MACETA_DE_EJEMPLO, simular
 from tara.modelos import ErrorDeDatos, leer_calibracion
@@ -28,3 +29,8 @@ def test_una_balanza_con_un_numero_enorme_se_dice():
     sim.leer = lambda: 10**400
     with Registro(":memory:") as registro, pytest.raises(ErrorDeDatos, match="balanza"):
         ciclo("m", MACETA_DE_EJEMPLO, sim, sim, registro, INICIO)
+
+
+def test_veces_horario_absurdo_se_rechaza(capsys):
+    assert principal(["comparar", "--veces-horario", "1e308", "--dias", "1"]) == 2
+    assert "veces_horario" in capsys.readouterr().err
