@@ -105,13 +105,38 @@ def test_datos_mal_formados(maceta):
         decidir(maceta, [], [Riego(AHORA, -1)], AHORA)
 
 
+@pytest.mark.parametrize(
+    "cambio",
+    [{"tope_diario_ml": 14}, {"caudal_ml_s": 1e-300}, {"caudal_ml_s": 501}, {"llena": 10**400}],
+)
+def test_valores_absurdos_se_rechazan(cambio):
+    datos = {"llena": 1500, "marchita": 1200, "tope_diario_ml": 400, "caudal_ml_s": 8} | cambio
+    with pytest.raises(ErrorDeDatos, match=next(iter(cambio))):
+        Calibracion.desde_dict(datos)
+
+
+def test_un_estado_escrito_como_texto_tambien_bloquea(maceta):
+    riego = Riego(AHORA - timedelta(days=2), 10, "falla")
+    assert decidir(maceta, serie([1300, 1300.1, 1300]), [riego], AHORA).alerta == "FALLA_DE_AGUA"
+    with pytest.raises(ErrorDeDatos, match="estado"):
+        Riego(AHORA, 10, "roto")
+    with pytest.raises(ErrorDeDatos, match="grande"):
+        decidir(maceta, serie([10**400]), [], AHORA)
+
+
+def test_maceta_grande_no_riega_dosis_que_no_puede_comprobar():
+    grande = Calibracion(20000, 15000, tope_diario_ml=400, caudal_ml_s=50)
+    previo = [Riego(AHORA - timedelta(hours=3), 200)]
+    assert decidir(grande, serie([17000, 17000.5, 17000]), previo, AHORA).codigo == "tope_diario"
+
+
 pesos = st.floats(allow_nan=True, allow_infinity=True) | st.floats(1000, 1700)
 
 
 @given(
     st.lists(pesos, max_size=8),
     st.lists(st.tuples(st.integers(0, 3000), st.floats(0, 500), st.sampled_from(list(Estado))), max_size=5),
-    st.floats(1, 2000),
+    st.floats(15, 2000),
 )
 def test_propiedad_nunca_pasa_el_tope_ni_riega_sin_saber(gramos, riegos, tope):
     maceta = Calibracion(1500, 1200, tope_diario_ml=tope, caudal_ml_s=8)

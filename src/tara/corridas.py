@@ -40,6 +40,8 @@ def simular(
     """Corre Tara sobre una maceta simulada, una lectura cada 10 minutos."""
     if not 1 <= dias <= DIAS_MAXIMOS:
         raise ErrorDeDatos(f"dias debe estar entre 1 y {DIAS_MAXIMOS} y llegó {dias}.")
+    if not 1971 <= inicio.year <= 9000:
+        raise ErrorDeDatos(f"El inicio debe estar entre 1971 y 9000 y llegó {inicio.year}.")
     registro = registro or Registro(":memory:")
     previas = registro.lecturas(maceta, inicio)
     if previas or any(r.instante >= inicio for r in registro.riegos(maceta)):

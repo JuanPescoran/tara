@@ -7,6 +7,11 @@ from enum import StrEnum
 
 PESO_MAXIMO_G = 200_000.0
 DISPONIBLE_MINIMO_G = 20.0
+TOPE_MAXIMO_ML = 1_000_000.0
+CAUDAL_MINIMO_ML_S = 0.01
+CAUDAL_MAXIMO_ML_S = 500.0
+DOSIS_MINIMA_ML = 10.0
+FRACCION_DE_DOSIS_MINIMA = 0.05
 
 
 class ErrorDeDatos(ValueError):
@@ -17,9 +22,13 @@ def numero(nombre: str, valor: object) -> float:
     """Devuelve el valor como float finito o lanza ErrorDeDatos."""
     if isinstance(valor, bool) or not isinstance(valor, (int, float)):
         raise ErrorDeDatos(f"{nombre} debe ser un número y llegó {valor!r}.")
-    if not math.isfinite(valor):
-        raise ErrorDeDatos(f"{nombre} debe ser un número finito y llegó {valor}.")
-    return float(valor)
+    try:
+        real = float(valor)
+    except OverflowError as error:
+        raise ErrorDeDatos(f"{nombre} es demasiado grande: revisa la unidad.") from error
+    if not math.isfinite(real):
+        raise ErrorDeDatos(f"{nombre} debe ser un número finito y llegó {real}.")
+    return real
 
 
 @dataclass(frozen=True)
@@ -49,15 +58,26 @@ class Calibracion:
             raise ErrorDeDatos(f"p debe estar entre 0.1 y 0.9 y llegó {self.p:g}.")
         if not 0 <= self.lavado <= 0.3:
             raise ErrorDeDatos(f"lavado debe estar entre 0 y 0.3 y llegó {self.lavado:g}.")
-        if self.tope_diario_ml <= 0:
-            raise ErrorDeDatos("tope_diario_ml debe ser mayor que 0.")
-        if self.caudal_ml_s <= 0:
-            raise ErrorDeDatos("caudal_ml_s debe ser mayor que 0: mide cuánto bombea en 10 s.")
+        if not self.dosis_minima <= self.tope_diario_ml <= TOPE_MAXIMO_ML:
+            raise ErrorDeDatos(
+                f"tope_diario_ml debe estar entre {self.dosis_minima:g} (la menor dosis que se "
+                f"puede comprobar en esta maceta) y {TOPE_MAXIMO_ML:.0f}."
+            )
+        if not CAUDAL_MINIMO_ML_S <= self.caudal_ml_s <= CAUDAL_MAXIMO_ML_S:
+            raise ErrorDeDatos(
+                f"caudal_ml_s debe estar entre {CAUDAL_MINIMO_ML_S:g} y {CAUDAL_MAXIMO_ML_S:g}: "
+                "mide cuántos mL bombea en 10 s y divide entre 10."
+            )
 
     @property
     def disponible(self) -> float:
         """Agua entre maceta llena y limite seco."""
         return self.llena - self.marchita
+
+    @property
+    def dosis_minima(self) -> float:
+        """Menor riego que la balanza puede distinguir del ruido y la evaporacion."""
+        return max(DOSIS_MINIMA_ML, FRACCION_DE_DOSIS_MINIMA * self.disponible)
 
     @property
     def peso_minimo_posible(self) -> float:
@@ -122,6 +142,14 @@ class Riego:
     ml: float
     estado: Estado = Estado.COMPROBADO
     peso_antes: float | None = None
+
+    def __post_init__(self) -> None:
+        try:
+            object.__setattr__(self, "estado", Estado(self.estado))
+        except ValueError:
+            raise ErrorDeDatos(
+                f"El estado de un riego no puede ser {self.estado!r}: usa {', '.join(Estado)}."
+            ) from None
 
 
 class Accion(StrEnum):

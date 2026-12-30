@@ -23,7 +23,6 @@ FRACCION_QUE_DEBE_LLEGAR = 0.6
 LECTURAS_MINIMAS = 3
 LECTURAS_USADAS = 5
 DISPERSION_MINIMA_G = 10.0
-DOSIS_MINIMA_ML = 10.0
 
 
 def validar(
@@ -46,6 +45,10 @@ def validar(
     for lectura in lecturas:
         if isinstance(lectura.gramos, bool) or not isinstance(lectura.gramos, (int, float)):
             raise ErrorDeDatos(f"El peso de una lectura debe ser un número y llegó {lectura.gramos!r}.")
+    try:
+        lecturas = [Lectura(x.instante, float(x.gramos)) for x in lecturas]
+    except OverflowError as error:
+        raise ErrorDeDatos("El peso de una lectura es demasiado grande: revisa la unidad.") from error
     for riego in historial:
         if numero("ml de un riego", riego.ml) < 0:
             raise ErrorDeDatos("ml de un riego no puede ser negativo.")
@@ -226,7 +229,7 @@ def decidir(
     resto = calibracion.tope_diario_ml - numeros["usado_24h_ml"]
     ml = math.floor(min(dosis, resto) * 10 + 1e-6) / 10
     numeros["dosis_sin_tope_ml"] = dosis
-    if ml < DOSIS_MINIMA_ML:
+    if ml < calibracion.dosis_minima:
         if resto < dosis:
             return _esperar(
                 "tope_diario",
@@ -236,7 +239,8 @@ def decidir(
             )
         return _esperar(
             "dosis_minima",
-            f"La dosis sería de {dosis:.1f} mL y con menos de 10 mL no puedo comprobar que llegó.",
+            f"La dosis sería de {dosis:.1f} mL y con menos de {calibracion.dosis_minima:g} mL no puedo "
+            "comprobar que llegó.",
             numeros,
         )
     recorte = " (recortado por el tope diario)" if ml < dosis - 0.1 else ""
