@@ -17,6 +17,8 @@ CREATE TABLE IF NOT EXISTS lecturas (
 CREATE TABLE IF NOT EXISTS riegos (
     id INTEGER PRIMARY KEY, maceta TEXT NOT NULL, t REAL NOT NULL, instante TEXT NOT NULL,
     ml REAL NOT NULL, estado TEXT NOT NULL, peso_antes REAL);
+CREATE TABLE IF NOT EXISTS descartadas (
+    maceta TEXT NOT NULL, instante TEXT NOT NULL, gramos REAL NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS una_intencion ON riegos (maceta) WHERE estado = 'intencion';
 """
 
@@ -64,6 +66,26 @@ class Registro:
         )
         return [Lectura(datetime.fromisoformat(i), g) for i, g in filas]
 
+    def descartar_futuras(self, maceta: str, ahora: datetime) -> None:
+        """Aparta las lecturas con hora posterior a ahora y las deja anotadas."""
+        condicion = "FROM lecturas WHERE maceta = ? AND t > ?"
+        valores = (maceta, _t(ahora))
+        self._db.execute("BEGIN IMMEDIATE")
+        try:
+            self._db.execute(
+                f"INSERT INTO descartadas SELECT maceta, instante, gramos {condicion}", valores
+            )
+            self._db.execute(f"DELETE {condicion}", valores)
+        finally:
+            self._db.execute("COMMIT")
+
+    def descartadas(self, maceta: str) -> list[Lectura]:
+        """Lecturas apartadas por tener una hora futura cuando se revisaron."""
+        filas = self._db.execute(
+            "SELECT instante, gramos FROM descartadas WHERE maceta = ?", (maceta,)
+        )
+        return [Lectura(datetime.fromisoformat(i), g) for i, g in filas]
+
     def riegos(self, maceta: str) -> list[Riego]:
         """Todos los riegos de una maceta, en orden."""
         filas = self._db.execute(
@@ -92,11 +114,15 @@ class Registro:
         self._db.execute("BEGIN IMMEDIATE")
         try:
             ocupada = self._db.execute(
-                f"SELECT 1 FROM riegos WHERE maceta = ? AND (estado IN ({marcas}) OR t > ?)",
-                (maceta, *SIN_RESOLVER, t - ESPERA_ENTRE_RIEGOS.total_seconds()),
+                f"SELECT 1 FROM riegos WHERE maceta = ? AND (estado IN ({marcas}) "
+                "OR (t > ? AND (t <= ? OR estado != ?)))",
+                (maceta, *SIN_RESOLVER, t - ESPERA_ENTRE_RIEGOS.total_seconds(), t,
+                 Estado.CONFIRMADO),
             ).fetchone()
             usado = self._db.execute(
-                "SELECT total(ml) FROM riegos WHERE maceta = ? AND t >= ?", (maceta, t - 86400)
+                "SELECT total(ml) FROM riegos WHERE maceta = ? AND t >= ? "
+                "AND (t <= ? OR estado != ?)",
+                (maceta, t - 86400, t, Estado.CONFIRMADO),
             ).fetchone()[0]
             if ocupada or usado + ml > tope_diario_ml + 1e-6:
                 return False
@@ -116,9 +142,14 @@ class Registro:
             (despues, maceta, _t(instante), antes),
         )
 
-    def confirmar(self, maceta: str) -> int:
-        """La persona reviso la maceta: libera riegos con falla o dudosos."""
+    def confirmar(self, maceta: str, ahora: datetime | None = None) -> int:
+        """La persona reviso la maceta: libera riegos con falla o dudosos.
+
+        Con ahora, libera tambien los anotados con una hora posterior.
+        """
         return self._db.execute(
-            "UPDATE riegos SET estado = ? WHERE maceta = ? AND estado IN (?, ?, ?)",
-            (Estado.CONFIRMADO, maceta, Estado.INTENCION, Estado.FALLA, Estado.DUDOSO),
+            "UPDATE riegos SET estado = ? WHERE maceta = ? "
+            "AND (estado IN (?, ?, ?) OR (t > ? AND estado != ?))",
+            (Estado.CONFIRMADO, maceta, Estado.INTENCION, Estado.FALLA, Estado.DUDOSO,
+             math.inf if ahora is None else _t(ahora), Estado.CONFIRMADO),
         ).rowcount

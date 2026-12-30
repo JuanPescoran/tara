@@ -24,6 +24,7 @@ def ciclo(
     peso = balanza.leer()
     if not isinstance(peso, (int, float)):
         raise ErrorDeDatos(f"La balanza devolvió {peso!r} y esperaba un peso en gramos.")
+    registro.descartar_futuras(maceta, ahora)
     registro.guardar_lectura(maceta, ahora, peso)
     riegos = registro.riegos(maceta)
     desde = min([ahora - HISTORIA_PARA_DECIDIR] + [r.instante for r in riegos if r.estado is Estado.HECHO])

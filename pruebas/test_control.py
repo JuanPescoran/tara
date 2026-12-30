@@ -136,3 +136,24 @@ def test_el_tope_cuenta_24_horas_aunque_cruce_la_medianoche(horas, cabe):
     lecturas = [Lectura(ahora - timedelta(minutes=m), 1300 + m / 100) for m in (20, 10, 0)]
     decision = decidir(MACETA, lecturas, [Riego(antes, 400)], ahora)
     assert (decision.accion is Accion.REGAR) is cabe
+
+
+def test_una_lectura_del_futuro_se_descarta_y_se_registra():
+    sim = MacetaSimulada(MACETA, 1, INICIO)
+    with Registro(":memory:") as registro:
+        ciclo("m", MACETA, sim, sim, registro, datetime(2036, 1, 1))
+        decisiones = correr(sim, registro, 5 * 144)
+        assert "reloj" not in {d.codigo for d in decisiones}
+        assert Accion.REGAR in {d.accion for d in decisiones}
+        assert [x.instante.year for x in registro.descartadas("m")] == [2036]
+
+
+def test_un_riego_con_reloj_adelantado_se_puede_confirmar():
+    with Registro(":memory:") as registro:
+        assert registro.anotar_intencion("m", datetime(2036, 1, 1), 165, 1350, 400)
+        registro.cambiar_estado("m", datetime(2036, 1, 1), Estado.INTENCION, Estado.COMPROBADO)
+        sim = MacetaSimulada(MACETA, 1, INICIO)
+        decision = correr(sim, registro, 1)[0]
+        assert decision.codigo == "reloj" and "01/01/2036" in decision.motivo
+        assert registro.confirmar("m", INICIO) == 1
+        assert Accion.REGAR in {d.accion for d in correr(sim, registro, 5 * 144, 1)}

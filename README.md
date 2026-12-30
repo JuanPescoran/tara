@@ -58,7 +58,7 @@ Se toma 1 g de agua como 1 mL.
 - Con una bomba de 8 mL/s son 20.62 segundos.
 - A los 30 minutos el peso debe haber subido al menos el 60 % de 165 g, o sea 99 g. Si no, es `FALLA_DE_AGUA` y no vuelve a regar hasta que alguien confirme.
 
-La respuesta es `REGAR`, `ESPERAR` o `NO_SE`. Es `NO_SE` cuando la última lectura tiene más de 2 horas, hay menos de 3 lecturas útiles, varían demasiado, el peso es imposible para esa maceta, el sensor repite el mismo valor durante 24 horas o quedó un riego a medias. Antes de abrir la bomba se anota la intención en SQLite: si se apaga a mitad, ese riego queda dudoso y no se repite solo.
+La respuesta es `REGAR`, `ESPERAR` o `NO_SE`. Es `NO_SE` cuando la última lectura tiene más de 2 horas, hay menos de 3 lecturas útiles, varían demasiado, el peso es imposible para esa maceta, el sensor repite el mismo valor durante 24 horas o quedó un riego a medias. Una lectura con hora futura se aparta, queda anotada en el registro y no bloquea. Un riego anotado con hora futura (reloj adelantado) sí bloquea hasta arreglar el reloj y usar `confirmar`. Antes de abrir la bomba se anota la intención en SQLite: si se apaga a mitad, ese riego queda dudoso y no se repite solo.
 
 ## Comparación
 

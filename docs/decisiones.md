@@ -13,6 +13,7 @@ Propuestas de Claude al construir el núcleo; se pueden cambiar.
 | Dosis mínima: 10 mL o el 5 % del disponible | Menos que eso se confunde con ruido y evaporación y daría falsas fallas | Regar cualquier resto del tope |
 | Un riego a medias o sin lecturas para comprobarlo queda dudoso hasta que alguien confirme | No se sabe cuánta agua entró | Deducirlo del peso al volver |
 | Un riego fallido o dudoso cuenta en el tope | Puede que parte del agua haya llegado | Descontarlo al confirmar |
+| Una lectura futura se aparta; un riego futuro bloquea hasta `confirmar` | Una lectura mala no debe parar el riego; un riego mal fechado puede haber sido reciente | Borrar el registro; reescribir su fecha |
 | Comando extra `confirmar` | El bloqueo necesita una salida | Borrar el registro |
 | Dosis redondeada hacia abajo a 0.1 mL | Nunca pasa el tope y permite 172.5 mL | Redondeo al más cercano |
 | El panel sirve archivos estáticos y graba las corridas si faltan | La misma página vale para GitHub Pages | Una API sobre el registro |
