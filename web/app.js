@@ -188,7 +188,7 @@ function cuadro(ahora) {
   const suelta = fallaEn(c, estado.t, "manguera_suelta");
   if (estado.lloviendo > 0 && !quieto) {
     estado.lloviendo -= dt;
-    const [x, y, z] = suelta ? [0.97, 0.08, 0.85] : [0.26, 1.39 - estado.hundido * 0.03, 0.29];
+    const [x, y, z] = suelta ? [0.97, 0.08, 0.85] : [0.24, 1.37, 0.33];
     estado.gotas.push({ p: [x + (Math.random() - 0.5) * 0.03, y, z], v: [suelta ? -0.5 - Math.random() * 0.4 : -0.15, suelta ? 0.5 : -0.2, 0] });
   }
   const piso = (g) => (suelta ? 0.02 : 1.18 - estado.hundido * 0.15);

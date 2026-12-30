@@ -191,7 +191,7 @@ function semilla(s) {
 }
 
 function ramaConHojas(g, azar, puntos, grosor, viento, tamano) {
-  const tallo = lineal("#6b4a2e");
+  const tallo = lineal("#86491f");
   g.tubo(puntos, grosor, grosor * 0.4, tallo, 0, viento);
   for (let i = 3; i < puntos.length; i += 2) {
     const p = puntos[i], t = unidad(resta(puntos[i], puntos[i - 1]));
@@ -258,8 +258,8 @@ function construir() {
 
   const goma = lineal("#1f5f55");
   const manguera = malla();
-  manguera.tubo([...curva([2.6, 0.05, -0.5], [1.15, 0.0, -0.45], [1.05, 0.8, -0.2], 10), ...curva([1.05, 0.8, -0.2], [0.9, 1.75, 0.15], [0.33, 1.48, 0.28], 14).slice(1)], 0.045, 0.045, goma, 0);
-  manguera.tubo([[0.33, 1.48, 0.28], [0.27, 1.4, 0.29]], 0.058, 0.05, lineal("#e8b23c"), 5);
+  manguera.tubo([...curva([2.6, 0.05, -0.5], [1.15, 0.0, -0.45], [1.05, 0.8, -0.2], 10), ...curva([1.05, 0.8, -0.2], [1.02, 1.5, 0.66], [0.33, 1.46, 0.36], 14).slice(1)], 0.045, 0.045, goma, 0);
+  manguera.tubo([[0.33, 1.46, 0.36], [0.26, 1.39, 0.34]], 0.058, 0.05, lineal("#e8b23c"), 5);
   const suelta = malla();
   suelta.tubo([...curva([2.6, 0.05, -0.5], [1.7, 0.0, -0.2], [1.55, 0.05, 0.4], 10), ...curva([1.55, 0.05, 0.4], [1.42, 0.09, 0.82], [1.08, 0.08, 0.85], 10).slice(1)], 0.045, 0.045, goma, 0);
   suelta.tubo([[1.08, 0.08, 0.85], [0.99, 0.08, 0.85]], 0.058, 0.05, lineal("#e8b23c"), 5);
