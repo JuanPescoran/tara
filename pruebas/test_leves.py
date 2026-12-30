@@ -44,3 +44,8 @@ def test_pegado_solo_si_se_observo_sin_huecos(maceta):
     viejo = Lectura(AHORA - timedelta(days=3), 1400)
     d = decidir(maceta, [viejo, *serie([1400, 1400, 1400])], [], AHORA)
     assert d.codigo == "humedad_suficiente"
+
+
+def test_dos_pesos_en_el_mismo_instante_no_dependen_del_orden(maceta):
+    lecturas = [*serie([1300, 1300, 1300]), Lectura(AHORA, 1400)]
+    assert decidir(maceta, lecturas, [], AHORA) == decidir(maceta, lecturas[::-1], [], AHORA)
