@@ -1,0 +1,91 @@
+@font-face { font-family: Bricolage; src: url(letras/bricolage.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+:root { --noche: #20130f; --barro: #3a2018; --crema: #fff1df; --tenue: #e5c6ac; --teja: #f07a45; --hoja: #b6dc6a; --sol: #ffd166; --cielo: #8fd0ff; color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font: 400 15px/1.45 Bricolage, system-ui, sans-serif; color: var(--crema); background: var(--noche); font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+header, main, footer { max-width: 1240px; margin: 0 auto; padding-inline: 14px; }
+header { padding-block: 6px 4px; }
+.marca { display: flex; align-items: center; gap: 6px; font-weight: 800; color: var(--teja); font-size: 15px; }
+.marca svg { width: 18px; height: 18px; fill: currentColor; }
+h1 { font-size: 20px; line-height: 1.1; font-weight: 700; letter-spacing: -.01em; }
+.bajada { color: var(--tenue); font-size: 13px; line-height: 1.3; }
+.bajada span { color: var(--sol); }
+h2 { font-size: 22px; line-height: 1.15; margin-bottom: 10px; }
+
+.herramienta { display: flex; flex-direction: column; gap: 6px; }
+.escena { position: relative; height: clamp(250px, 41svh, 440px); margin-inline: -14px; background: linear-gradient(#5a3022, #2b1812); overflow: hidden; }
+.escena canvas { width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: ew-resize; }
+.hora, .pesa { position: absolute; top: 8px; padding: 3px 10px; border-radius: 99px; background: rgb(24 12 8 / .82); font-size: 13px; font-weight: 600; pointer-events: none; }
+.hora { left: 10px; }
+.pesa { right: 10px; color: var(--sol); }
+.hora:empty, .pesa:empty { display: none; }
+
+fieldset { border: 0; min-width: 0; }
+legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#opciones { display: flex; gap: 6px; overflow-x: auto; padding: 4px; scrollbar-width: thin; }
+.opcion { position: relative; flex: none; }
+.opcion input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.opcion span { display: block; padding: 8px 13px; min-height: 40px; border-radius: 12px; background: var(--barro); box-shadow: 0 3px 0 #140a07; font-weight: 600; font-size: 14px; white-space: nowrap; }
+.opcion input:checked + span { background: var(--teja); color: #220e06; transform: translateY(2px); box-shadow: 0 1px 0 #140a07; }
+.opcion input:focus-visible + span, button:focus-visible, .tabla:focus-visible { outline: 3px solid var(--cielo); outline-offset: 1px; }
+
+.tiempo { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: stretch; }
+button { font: 600 14px/1 Bricolage, system-ui, sans-serif; color: var(--crema); background: var(--barro); border: 0; border-radius: 12px; min-height: 44px; padding: 0 14px; box-shadow: 0 3px 0 #140a07; cursor: pointer; }
+button:active:enabled { transform: translateY(2px); box-shadow: 0 1px 0 #140a07; }
+button:disabled { opacity: .55; cursor: default; }
+#andar { min-width: 72px; padding-inline: 8px; background: var(--hoja); color: #16200a; }
+#riego { padding-inline: 10px; }
+.curva { position: relative; height: 56px; min-width: 0; }
+.curva canvas, .curva input { position: absolute; inset: 0; width: 100%; height: 100%; }
+.curva canvas { border-radius: 10px; }
+.curva input { opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.curva:focus-within { outline: 3px solid var(--cielo); border-radius: 10px; }
+
+.decision { border-radius: 14px; padding: 8px 12px; background: var(--barro); border-top: 4px solid var(--tenue); min-height: 104px; }
+.decision[data-accion="REGAR"] { border-color: var(--cielo); }
+.decision[data-accion="ESPERAR"] { border-color: var(--hoja); }
+.decision[data-accion="NO_SE"] { border-color: var(--sol); }
+.decision[data-accion="ALERTA"], .decision[data-accion="ERROR"] { border-color: #ff9a8a; }
+.veredicto { font-size: 20px; font-weight: 800; line-height: 1.15; }
+.motivo { font-size: 14px; }
+dl { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; }
+dl div { display: flex; gap: 5px; font-size: 13px; }
+dt { color: var(--tenue); }
+dd { font-weight: 700; }
+.caso { margin-top: 6px; font-size: 13px; color: var(--tenue); }
+#reintentar { margin-top: 8px; }
+
+main > section:not(.herramienta) { margin-top: 40px; max-width: 760px; }
+section p + .tabla, section .tabla + p { margin-top: 12px; }
+.tabla { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: right; padding: 9px 5px; border-bottom: 1px solid #6a4233; vertical-align: top; }
+th:first-child { text-align: left; }
+thead th { color: var(--tenue); font-weight: 600; vertical-align: bottom; }
+tbody tr.tara { background: #4a2a1c; }
+ul { padding-left: 18px; }
+footer { margin-top: 40px; padding-block: 18px 30px; color: var(--tenue); font-size: 13px; }
+.sin { padding: 14px; }
+
+@media (min-width: 900px) {
+  header { display: grid; grid-template-columns: auto 1fr; column-gap: 28px; align-items: end; padding-block: 16px 12px; }
+  .marca { grid-row: span 2; font-size: 24px; align-self: center; }
+  .marca svg { width: 40px; height: 40px; }
+  h1 { font-size: 34px; }
+  .bajada { font-size: 15px; }
+  h2 { font-size: 28px; }
+  .herramienta { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 12px 20px; }
+  .escena { grid-row: 1 / 4; margin: 0; border-radius: 20px; height: max(520px, calc(100svh - 128px)); max-height: 760px; }
+  #opciones { flex-wrap: wrap; }
+  .fallas { grid-column: 2; grid-row: 1; }
+  .tiempo { grid-row: 2; }
+  .decision { grid-row: 3; }
+  .tiempo { grid-column: 2; }
+  .curva { height: 110px; }
+  .decision { grid-column: 2; align-self: stretch; padding: 18px; }
+  .veredicto { font-size: 28px; }
+  .motivo { font-size: 17px; margin-top: 6px; }
+  dl { flex-direction: column; margin-top: 18px; }
+  dl div { justify-content: space-between; border-bottom: 1px solid #6a4233; padding-bottom: 4px; font-size: 15px; }
+  table { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }

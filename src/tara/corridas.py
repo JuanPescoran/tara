@@ -2,6 +2,7 @@ import json
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -127,6 +128,34 @@ ESCENARIOS: dict[str, tuple[str, str, tuple[Falla, ...]]] = {
 }
 
 
+REGLAS_COMPARADAS = (
+    ("tara", 1.0, "tara", "Tara"),
+    ("horario", 1.0, "horario", "Horario perfecto"),
+    ("horario", 0.7, "horario", "Horario 30 % corto"),
+    ("horario", 1.3, "horario", "Horario 30 % largo"),
+    ("humedad", 1.0, "humedad del aire", "Humedad del aire"),
+)
+
+
+@lru_cache(maxsize=1)
+def comparacion(semillas: int = 10, dias: int = 30) -> dict[str, Any]:
+    """Las cifras de la comparacion que muestra la pagina. No modificar el resultado."""
+    from tara.comparacion import comparar
+
+    medidas = {
+        veces: {m.regla: m for m in comparar(MACETA_DE_EJEMPLO, list(range(1, semillas + 1)), dias, veces)}
+        for veces in (1.0, 0.7, 1.3)
+    }
+    filas = []
+    for regla, veces, clave, nombre in REGLAS_COMPARADAS:
+        m = medidas[veces][clave]
+        filas.append({
+            "regla": regla, "nombre": nombre, "litros": m.litros, "dias_de_sed": m.dias_de_sed,
+            "horas_con_estres": m.horas_con_estres, "litros_drenados": m.litros_drenados,
+        })
+    return {"dias": dias, "semillas": semillas, "filas": filas}
+
+
 def grabar(destino: Path, semilla: int = 7, dias: int = 7) -> list[Path]:
     """Escribe una corrida por escenario y el indice. Formato en docs/corridas.md."""
     destino.mkdir(parents=True, exist_ok=True)
@@ -170,4 +199,6 @@ def grabar(destino: Path, semilla: int = 7, dias: int = 7) -> list[Path]:
         indice.append({"id": nombre, "titulo": titulo, "archivo": ruta.name})
     ruta = destino / "indice.json"
     ruta.write_text(json.dumps(indice, ensure_ascii=False), encoding="utf-8")
-    return [*rutas, ruta]
+    comparada = destino / "comparacion.json"
+    comparada.write_text(json.dumps(comparacion(), ensure_ascii=False), encoding="utf-8")
+    return [*rutas, comparada, ruta]
