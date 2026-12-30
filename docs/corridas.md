@@ -1,0 +1,45 @@
+# Formato de las corridas
+
+`python -m tara grabar [--destino web/corridas] [--semilla 7]` escribe 7 días simulados por escenario. Con la misma semilla salen los mismos archivos. No se suben al repositorio: se generan.
+
+`indice.json` es una lista de `{"id", "titulo", "archivo"}`. Los escenarios son `normal`, `manguera_suelta`, `sensor_cero`, `sensor_pegado` y `viaje`.
+
+## Cada corrida
+
+| Campo | Contenido |
+|---|---|
+| `version` | 1 |
+| `id`, `titulo`, `descripcion` | Textos del escenario |
+| `semilla` | La usada |
+| `inicio` | Fecha ISO del minuto 0, sin zona |
+| `paso_minutos` | 10 |
+| `calibracion` | `llena`, `marchita`, `p`, `lavado`, `tope_diario_ml`, `caudal_ml_s` |
+| `peso_de_riego` | Gramos a los que toca regar |
+| `fallas` | `[{tipo, desde_min, hasta_min}]` |
+| `resumen` | `riegos`, `bombeado_ml`, `drenado_ml` |
+| `fotogramas` | Uno cada 10 minutos (1008 en 7 días) |
+| `decisiones` | Solo cuando cambia la decisión, y en cada riego |
+
+## Fotograma
+
+`{"t": 2050, "peso": 1514.6, "lectura": 1349.8, "luz": 0.887}`
+
+- `t`: minutos desde `inicio`. El fotograma de una decisión es `t / paso_minutos`.
+- `peso`: peso real en gramos, después de regar si en ese paso se regó.
+- `lectura`: lo que marcó la balanza antes de regar, con ruido y fallas. `null` si no hay luz eléctrica.
+- `luz`: de 0 (noche) a 1 (mediodía).
+
+## Decisión
+
+Vale desde su `t` hasta la siguiente. El motivo y los números son los de ese primer momento.
+
+| Campo | Contenido |
+|---|---|
+| `t` | Minuto |
+| `accion` | `REGAR`, `ESPERAR`, `NO_SE` o `APAGADO` (corte de luz) |
+| `codigo` | `regar`, `humedad_suficiente`, `comprobando`, `falla_de_agua`, `riego_dudoso`, `tope_diario`, `dosis_minima`, `sin_lecturas`, `lectura_vieja`, `pocas_lecturas`, `peso_imposible`, `sensor_pegado`, `dispersion`, `reloj`, `ocupada`, `sin_luz` |
+| `alerta` | `null`, `FALLA_DE_AGUA` o `RIEGO_DUDOSO` |
+| `motivo` | Frase para mostrar |
+| `ml`, `segundos` | 0 salvo en `REGAR` |
+| `numeros` | Según el caso: `disponible_g`, `umbral_gastado_g`, `usado_24h_ml`, `tope_diario_ml`, `lecturas`, `dispersion_g`, `peso_g`, `gastado_g`, `dosis_sin_tope_ml`. Puede venir vacío |
+| `proximo_riego` | Fecha ISO estimada o `null` si no hay datos suficientes |
