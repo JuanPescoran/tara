@@ -104,6 +104,7 @@ def _analizador() -> argparse.ArgumentParser:
     f = ordenes.add_parser("confirmar", help="ya revisaste la maceta: vuelve a permitir regar")
     f.add_argument("maceta")
     f.add_argument("--registro", required=True)
+    f.add_argument("--ahora", type=_fecha, default=None, help="hora correcta, si no la del equipo")
     return raiz
 
 
@@ -145,7 +146,7 @@ def _ejecutar(a: argparse.Namespace) -> None:
             if a.maceta not in registro.macetas():
                 nombres = ", ".join(registro.macetas()) or "ninguna"
                 raise ErrorDeDatos(f"No hay una maceta '{a.maceta}'. En el registro: {nombres}.")
-            print(f"Riegos confirmados: {registro.confirmar(a.maceta)}.")
+            print(f"Riegos confirmados: {registro.confirmar(a.maceta, a.ahora or datetime.now())}.")
     else:
         with crear_servidor(a.web, a.puerto) as servidor:
             url = f"http://127.0.0.1:{servidor.server_address[1]}/"

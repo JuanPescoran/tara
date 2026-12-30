@@ -60,21 +60,27 @@ def validar(
     )
 
 
+def fin_del_bombeo(calibracion: Calibracion, riego: Riego) -> datetime:
+    """Hora en que la bomba debio parar."""
+    return riego.instante + timedelta(seconds=riego.ml / calibracion.caudal_ml_s)
+
+
 def comprobar(
     calibracion: Calibracion, riego: Riego, lecturas: Sequence[Lectura], ahora: datetime
 ) -> Estado:
     """Dice en que queda un riego hecho: sigue HECHO, COMPROBADO, FALLA o DUDOSO.
 
-    Espera 30 minutos y compara la mediana de las ultimas 3 lecturas posibles de
+    Espera 30 minutos desde que la bomba para y compara la mediana de las ultimas 3 lecturas posibles de
     ese plazo con el peso anterior. Sin lecturas en el plazo, es DUDOSO.
     """
-    limite = riego.instante + PLAZO_DE_LLEGADA
+    fin = fin_del_bombeo(calibracion, riego)
+    limite = fin + PLAZO_DE_LLEGADA
     if ahora < limite:
         return Estado.HECHO
     pesos = [
         x.gramos
         for x in sorted(lecturas, key=lambda x: x.instante)
-        if riego.instante < x.instante <= limite and calibracion.posible(x.gramos)
+        if fin < x.instante <= limite and calibracion.posible(x.gramos)
     ]
     if not pesos or riego.peso_antes is None:
         return Estado.DUDOSO
@@ -130,7 +136,7 @@ def _bloqueo(
         if estado is Estado.HECHO:
             return _esperar(
                 "comprobando",
-                f"Regué {riego.ml:g} mL y estoy comprobando durante 30 minutos que el agua llegó.",
+                f"Regué {riego.ml:g} mL y espero 30 minutos desde que la bomba para para ver si el agua llegó.",
                 numeros,
             )
     return None
@@ -144,6 +150,9 @@ def decidir(
 ) -> Decision:
     """Decide REGAR, ESPERAR o NO_SE a partir del peso de la maceta."""
     lecturas, historial = validar(lecturas, historial, ahora)
+    futuras = sum(x.instante > ahora for x in lecturas)
+    lecturas = [x for x in lecturas if x.instante <= ahora]
+    historial = [r for r in historial if r.instante <= ahora or r.estado is not Estado.CONFIRMADO]
     disponible = calibracion.disponible
     numeros = {
         "disponible_g": disponible,
@@ -151,10 +160,14 @@ def decidir(
         "usado_24h_ml": usado_en_24_horas(historial, ahora),
         "tope_diario_ml": calibracion.tope_diario_ml,
     }
-    if any(x.instante > ahora for x in lecturas) or any(r.instante > ahora for r in historial):
+    if futuras:
+        numeros["lecturas_descartadas"] = futuras
+    adelantados = [r.instante for r in historial if r.instante > ahora]
+    if adelantados:
         return _no_se(
             "reloj",
-            "Hay lecturas o riegos con hora posterior a la actual: revisa el reloj.",
+            f"Hay un riego anotado el {adelantados[-1]:%d/%m/%Y %H:%M}, después de la hora actual: "
+            "revisa el reloj y, si ya está bien, mira la maceta y confirma.",
             numeros,
         )
     bloqueo = _bloqueo(calibracion, lecturas, historial, ahora, numeros)
@@ -170,7 +183,7 @@ def decidir(
             "revisa la balanza.",
             numeros,
         )
-    desde = historial[-1].instante if historial else None
+    desde = fin_del_bombeo(calibracion, historial[-1]) if historial else None
     recientes = {
         x.instante: x.gramos
         for x in lecturas

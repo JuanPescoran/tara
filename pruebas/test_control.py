@@ -6,8 +6,9 @@ from datetime import datetime, timedelta
 import pytest
 
 from tara.control import ciclo
+from tara.decision import decidir
 from tara.estimacion import proximo_riego
-from tara.modelos import Accion, Calibracion, ErrorDeDatos, Estado, Riego
+from tara.modelos import Accion, Calibracion, ErrorDeDatos, Estado, Lectura, Riego
 from tara.registro import Registro
 from tara.simulador import Falla, MacetaSimulada, TipoFalla
 
@@ -122,3 +123,57 @@ def test_una_balanza_que_no_da_un_numero_se_dice():
     sim.leer = lambda: None
     with Registro(":memory:") as registro, pytest.raises(ErrorDeDatos, match="balanza"):
         ciclo("m", MACETA, sim, sim, registro, INICIO)
+
+
+@pytest.mark.parametrize(("horas", "cabe"), [(23, False), (25, True)])
+def test_el_tope_cuenta_24_horas_aunque_cruce_la_medianoche(horas, cabe):
+    antes = datetime(2026, 1, 5, 23, 50)
+    ahora = antes + timedelta(hours=horas)
+    with Registro(":memory:") as registro:
+        assert registro.anotar_intencion("m", antes, 400, 1300, 400)
+        registro.cambiar_estado("m", antes, Estado.INTENCION, Estado.COMPROBADO)
+        assert registro.anotar_intencion("m", ahora, 100, 1300, 400) is cabe
+    lecturas = [Lectura(ahora - timedelta(minutes=m), 1300 + m / 100) for m in (20, 10, 0)]
+    decision = decidir(MACETA, lecturas, [Riego(antes, 400)], ahora)
+    assert (decision.accion is Accion.REGAR) is cabe
+
+
+def test_una_lectura_del_futuro_se_descarta_y_se_registra():
+    sim = MacetaSimulada(MACETA, 1, INICIO)
+    with Registro(":memory:") as registro:
+        ciclo("m", MACETA, sim, sim, registro, datetime(2036, 1, 1))
+        decisiones = correr(sim, registro, 5 * 144)
+        assert "reloj" not in {d.codigo for d in decisiones}
+        assert Accion.REGAR in {d.accion for d in decisiones}
+        assert [x.instante.year for x in registro.descartadas("m")] == [2036]
+
+
+def test_un_riego_con_reloj_adelantado_se_puede_confirmar():
+    with Registro(":memory:") as registro:
+        assert registro.anotar_intencion("m", datetime(2036, 1, 1), 165, 1350, 400)
+        registro.cambiar_estado("m", datetime(2036, 1, 1), Estado.INTENCION, Estado.COMPROBADO)
+        sim = MacetaSimulada(MACETA, 1, INICIO)
+        decision = correr(sim, registro, 1)[0]
+        assert decision.codigo == "reloj" and "01/01/2036" in decision.motivo
+        assert registro.confirmar("m", INICIO) == 1
+        assert Accion.REGAR in {d.accion for d in correr(sim, registro, 5 * 144, 1)}
+
+
+def test_una_bomba_lenta_se_comprueba_desde_que_para():
+    lenta = Calibracion(1500, 1200, tope_diario_ml=400, caudal_ml_s=0.25)
+    sim = MacetaSimulada(lenta, 1, INICIO)
+    bombear = sim.bombear
+
+    def bombear_con_tiempo(segundos):
+        for _ in range(int(segundos // 600)):
+            sim.avanzar()
+        bombear(segundos)
+
+    sim.bombear = bombear_con_tiempo
+    with Registro(":memory:") as registro:
+        for i in range(5 * 144):
+            if i:
+                sim.avanzar()
+            ciclo("m", lenta, sim, sim, registro, sim.instante)
+        estados = [r.estado for r in registro.riegos("m")]
+    assert len(estados) >= 2 and set(estados) == {Estado.COMPROBADO}

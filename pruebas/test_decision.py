@@ -43,7 +43,7 @@ def test_el_tope_recorta_y_luego_espera(maceta):
         (serie([-5, -5, -5]), "peso_imposible"),
         (serie([1300] * 145), "sensor_pegado"),
         ([Lectura(AHORA, 1300)] * 3, "pocas_lecturas"),
-        (serie([1300, 1300, 1300], AHORA + timedelta(hours=1)), "reloj"),
+        (serie([1300, 1300, 1300], AHORA + timedelta(hours=1)), "sin_lecturas"),
     ],
 )
 def test_cuando_no_sabe_no_riega(maceta, lecturas, codigo):
@@ -159,3 +159,22 @@ def test_el_agua_que_llega_despues_de_30_minutos_no_cuenta(maceta):
     riego = Riego(AHORA - timedelta(minutes=40), 165, Estado.HECHO, peso_antes=1300)
     lecturas = serie([1300, 1300.1, 1300, 1465])
     assert decidir(maceta, lecturas, [riego], AHORA).alerta == "FALLA_DE_AGUA"
+
+
+def test_la_lectura_futura_no_bloquea(maceta):
+    lecturas = [*serie([1300, 1300.1, 1300]), Lectura(AHORA + timedelta(days=1), 1500)]
+    d = decidir(maceta, lecturas, [], AHORA)
+    assert (d.accion, d.numeros["lecturas_descartadas"]) == (Accion.REGAR, 1)
+
+
+def test_rechaza_una_bomba_que_tardaria_mas_de_30_minutos():
+    with pytest.raises(ErrorDeDatos, match="caudal_ml_s.*30 minutos"):
+        Calibracion(1500, 1200, tope_diario_ml=400, caudal_ml_s=0.1)
+    Calibracion(1500, 1200, tope_diario_ml=400, caudal_ml_s=400 / 1800)
+
+
+@pytest.mark.parametrize(("minutos", "codigo"), [(50, "comprobando"), (60, "falla_de_agua")])
+def test_el_plazo_crece_con_la_duracion_de_la_bomba(minutos, codigo):
+    lenta = Calibracion(1500, 1200, tope_diario_ml=400, caudal_ml_s=0.25)
+    riego = Riego(AHORA - timedelta(minutes=minutos), 375, Estado.HECHO, peso_antes=1300)
+    assert decidir(lenta, serie([1300, 1300.1, 1300]), [riego], AHORA).codigo == codigo

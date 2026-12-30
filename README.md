@@ -45,7 +45,7 @@ Para tu maceta, guarda esto como `maceta.json` y pásalo con `--calibracion mace
 | `p` | Fracción del agua que dejas gastar antes de regar (0.5 si no la pones) | 0.1 a 0.9 |
 | `lavado` | Agua de más para arrastrar sales (0.1 si no lo pones) | 0 a 0.3 |
 | `tope_diario_ml` | Máximo en 24 horas | Al menos la dosis mínima: 10 mL o el 5 % del disponible |
-| `caudal_ml_s` | mL por segundo de la bomba, medido | 0.01 a 500 |
+| `caudal_ml_s` | mL por segundo de la bomba, medido | 0.01 a 500, y la mayor dosis posible (hasta `tope_diario_ml`) debe salir en 30 minutos o menos |
 
 ## El cálculo
 
@@ -56,9 +56,9 @@ Se toma 1 g de agua como 1 mL.
 - Se riega si gastado ≥ p × disponible = 0.5 × 300 = 150 g. Toca regar.
 - Dosis = gastado × (1 + lavado) = 150 × 1.1 = 165 mL, sin pasar del tope de las últimas 24 horas.
 - Con una bomba de 8 mL/s son 20.62 segundos.
-- A los 30 minutos el peso debe haber subido al menos el 60 % de 165 g, o sea 99 g. Si no, es `FALLA_DE_AGUA` y no vuelve a regar hasta que alguien confirme.
+- A los 30 minutos de que la bomba para, el peso debe haber subido al menos el 60 % de 165 g, o sea 99 g. Si no, es `FALLA_DE_AGUA` y no vuelve a regar hasta que alguien confirme.
 
-La respuesta es `REGAR`, `ESPERAR` o `NO_SE`. Es `NO_SE` cuando la última lectura tiene más de 2 horas, hay menos de 3 lecturas útiles, varían demasiado, el peso es imposible para esa maceta, el sensor repite el mismo valor durante 24 horas o quedó un riego a medias. Antes de abrir la bomba se anota la intención en SQLite: si se apaga a mitad, ese riego queda dudoso y no se repite solo.
+La respuesta es `REGAR`, `ESPERAR` o `NO_SE`. Es `NO_SE` cuando la última lectura tiene más de 2 horas, hay menos de 3 lecturas útiles, varían demasiado, el peso es imposible para esa maceta, el sensor repite el mismo valor durante 24 horas o quedó un riego a medias. Una lectura con hora futura se aparta, queda anotada en el registro y no bloquea. Un riego anotado con hora futura (reloj adelantado) sí bloquea hasta arreglar el reloj y usar `confirmar`. Antes de abrir la bomba se anota la intención en SQLite: si se apaga a mitad, ese riego queda dudoso y no se repite solo.
 
 ## Comparación
 

@@ -12,6 +12,7 @@ CAUDAL_MINIMO_ML_S = 0.01
 CAUDAL_MAXIMO_ML_S = 500.0
 DOSIS_MINIMA_ML = 10.0
 FRACCION_DE_DOSIS_MINIMA = 0.05
+BOMBEO_MAXIMO_S = 1800.0
 
 
 class ErrorDeDatos(ValueError):
@@ -67,6 +68,16 @@ class Calibracion:
             raise ErrorDeDatos(
                 f"caudal_ml_s debe estar entre {CAUDAL_MINIMO_ML_S:g} y {CAUDAL_MAXIMO_ML_S:g}: "
                 "mide cuántos mL bombea en 10 s y divide entre 10."
+            )
+        mayor = min(
+            self.tope_diario_ml,
+            (self.llena - self.peso_minimo_posible) * (1 + self.lavado),
+        )
+        if mayor > self.caudal_ml_s * BOMBEO_MAXIMO_S + 1e-6:
+            raise ErrorDeDatos(
+                f"caudal_ml_s {self.caudal_ml_s:g} tardaría más de 30 minutos en dar la mayor dosis "
+                f"de esta maceta ({mayor:.0f} mL): usa una bomba de al menos "
+                f"{mayor / BOMBEO_MAXIMO_S:.3f} mL/s o baja tope_diario_ml."
             )
 
     @property
