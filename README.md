@@ -8,6 +8,8 @@ Nació de un proyecto universitario en grupo. Esta versión está escrita desde 
 
 ![La página de Tara: la maceta sobre su balanza y el aviso de que el agua no llegó](docs/captura.png)
 
+[Demo](https://juanpescoran.github.io/tara/) · **In English:** plant watering that weighs the pot instead of guessing from air humidity. It decides when and how much, then checks that the water arrived by weight; when it doubts the sensor it does not water and says why. Python standard library, SQLite log that survives a power cut without watering twice, and a simulator checked against FAO-56. Not tested on hardware yet.
+
 ## Cómo probarlo
 
 Necesitas Python 3.11 o superior. Desde la carpeta del repositorio, igual en PowerShell y en Linux:
