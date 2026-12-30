@@ -1,5 +1,7 @@
 # Tara
 
+[![CI](https://github.com/JuanPescoran/tara/actions/workflows/ci.yml/badge.svg)](https://github.com/JuanPescoran/tara/actions/workflows/ci.yml)
+
 Riego que pesa la maceta: decide cuánto y cuándo regar por el peso, comprueba que el agua llegó y, si duda del sensor, no riega y lo dice. Es para quien cuida de 1 a 20 macetas y no quiere depender de la nube. Hoy funciona solo con una maceta simulada.
 
 La tara es el peso del recipiente vacío, y también un árbol del Perú.
