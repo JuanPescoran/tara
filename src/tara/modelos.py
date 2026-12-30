@@ -170,6 +170,7 @@ class Riego:
     ml: float
     estado: Estado = Estado.COMPROBADO
     peso_antes: float | None = None
+    pico: float | None = None
 
     def __post_init__(self) -> None:
         try:
@@ -178,6 +179,21 @@ class Riego:
             raise ErrorDeDatos(
                 f"El estado de un riego no puede ser {self.estado!r}: usa {', '.join(Estado)}."
             ) from None
+
+
+class EstadoDeReferencia(StrEnum):
+    APLICADA = "aplicada"
+    RARA = "rara"
+    DESHECHA = "deshecha"
+
+
+@dataclass(frozen=True)
+class Referencia:
+    """Gramos de mas o de menos que marco la maceta recien drenada, y que se hizo con ellos."""
+
+    instante: datetime
+    gramos: float
+    estado: EstadoDeReferencia
 
 
 class Accion(StrEnum):

@@ -4,8 +4,9 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 from statistics import median
 
-from tara.habito import motivo_de_duda
+from tara.habito import motivo_de_duda, ritmo
 from tara.modelos import (
+    BOMBEO_MAXIMO_S,
     FALLA_DE_AGUA,
     RECALIBRAR,
     REVISAR_BALANZA,
@@ -28,6 +29,8 @@ LECTURAS_MINIMAS = 3
 LECTURAS_USADAS = 5
 DISPERSION_MINIMA_G = 10.0
 VIGENCIA_DE_CALIBRACION = timedelta(days=60)
+VECES_EL_RITMO_AL_MEDIODIA = 1.8
+FRACCION_MAXIMA_DE_ADELANTO = 0.05
 
 
 def _orden(lectura: Lectura) -> tuple[datetime, float]:
@@ -55,7 +58,9 @@ def validar(
         if isinstance(lectura.gramos, bool) or not isinstance(lectura.gramos, (int, float)):
             raise ErrorDeDatos(f"El peso de una lectura debe ser un número y llegó {lectura.gramos!r}.")
     try:
-        lecturas = [Lectura(x.instante, float(x.gramos)) for x in lecturas]
+        lecturas = [
+            x if type(x.gramos) is float else Lectura(x.instante, float(x.gramos)) for x in lecturas
+        ]
     except OverflowError as error:
         raise ErrorDeDatos("El peso de una lectura es demasiado grande: revisa la unidad.") from error
     for riego in historial:
@@ -156,21 +161,47 @@ def decidir(
     lecturas: Sequence[Lectura],
     historial: Sequence[Riego],
     ahora: datetime,
+    *,
+    anticipar: bool = True,
+    de_mas: float = 0.0,
+    duda: str | None = None,
+    pesada: str | None = None,
 ) -> Decision:
     """Decide REGAR, ESPERAR o NO_SE a partir del peso de la maceta.
 
-    Una calibracion de mas de 60 dias no cambia la accion, pero agrega el aviso.
+    Con anticipar, riega ya si el limite se va a cruzar antes de la proxima lectura. de_mas es la
+    fraccion de agua que se agrega a la dosis para que la maceta drene. duda es un motivo
+    de fuera para no fiarse de la balanza: se dice solo cuando el peso no pide agua. pesada, y una
+    calibracion de mas de 60 dias, agregan el aviso RECALIBRAR sin cambiar la accion.
     """
-    decision = _decidir(calibracion, lecturas, historial, ahora)
+    decision = _decidir(calibracion, lecturas, historial, ahora, anticipar, de_mas, duda)
     fecha = calibracion.calibrada_el
-    if fecha is None or ahora.date() - fecha <= VIGENCIA_DE_CALIBRACION:
+    if pesada is None and fecha is not None and ahora.date() - fecha > VIGENCIA_DE_CALIBRACION:
+        pesada = f"la calibración tiene {(ahora.date() - fecha).days} días, vuelve a pesar"
+    if pesada is None:
         return decision
     return replace(
         decision,
-        motivo=f"{decision.motivo.rstrip('.')}; la calibración tiene "
-        f"{(ahora.date() - fecha).days} días, vuelve a pesar.",
+        motivo=f"{decision.motivo.rstrip('.')}; {pesada}.",
         alerta=decision.alerta or RECALIBRAR,
     )
+
+
+def _adelanto(
+    calibracion: Calibracion,
+    lecturas: Sequence[Lectura],
+    historial: Sequence[Riego],
+    usadas: Sequence[datetime],
+    ahora: datetime,
+) -> float:
+    """Gramos que se habran gastado al llegar la proxima lectura, contando la demora de la mediana."""
+    por_hora = ritmo(calibracion, lecturas, historial, ahora)
+    if por_hora is None:
+        return 0.0
+    demora = (ahora - usadas[len(usadas) // 2]).total_seconds()
+    espera = (usadas[-1] - usadas[0]).total_seconds() / (len(usadas) - 1)
+    gastara = VECES_EL_RITMO_AL_MEDIODIA * por_hora * (demora + espera) / 3600
+    return min(gastara, FRACCION_MAXIMA_DE_ADELANTO * calibracion.disponible)
 
 
 def _decidir(
@@ -178,6 +209,9 @@ def _decidir(
     lecturas: Sequence[Lectura],
     historial: Sequence[Riego],
     ahora: datetime,
+    anticipar: bool,
+    de_mas: float,
+    duda: str | None,
 ) -> Decision:
     lecturas, historial = validar(lecturas, historial, ahora)
     futuras = sum(x.instante > ahora for x in lecturas)
@@ -262,9 +296,12 @@ def _decidir(
     peso = float(median(pesos))
     gastado = calibracion.llena - peso
     umbral = calibracion.p * disponible
-    numeros |= {"peso_g": peso, "gastado_g": gastado}
-    if gastado < umbral - 1e-9:
-        duda = motivo_de_duda(calibracion, lecturas, historial, ahora)
+    adelanto = 0.0
+    if anticipar and gastado < umbral <= gastado + FRACCION_MAXIMA_DE_ADELANTO * disponible:
+        adelanto = _adelanto(calibracion, lecturas, historial, list(recientes)[-LECTURAS_USADAS:], ahora)
+    numeros |= {"peso_g": peso, "gastado_g": gastado, "adelanto_g": adelanto}
+    if gastado + adelanto < umbral - 1e-9:
+        duda = duda or motivo_de_duda(calibracion, lecturas, historial, ahora)
         if duda:
             return _no_se("deriva", f"{duda}: pésala a mano o recalibra.", numeros, REVISAR_BALANZA)
         return _esperar(
@@ -272,7 +309,7 @@ def _decidir(
             f"Se gastaron {max(gastado, 0):.0f} g de agua y riego al llegar a {umbral:.0f} g.",
             numeros,
         )
-    dosis = gastado * (1 + calibracion.lavado)
+    dosis = min(gastado * (1 + calibracion.lavado + de_mas), calibracion.caudal_ml_s * BOMBEO_MAXIMO_S)
     resto = calibracion.tope_diario_ml - numeros["usado_24h_ml"]
     ml = math.floor(min(dosis, resto) * 10 + 1e-6) / 10
     numeros["dosis_sin_tope_ml"] = dosis
@@ -290,11 +327,12 @@ def _decidir(
             "comprobar que llegó.",
             numeros,
         )
+    sobra = ", con agua de más para que drene y poder comprobar la balanza" if de_mas else ""
     recorte = " (recortado por el tope diario)" if ml < dosis - 0.1 else ""
     return Decision(
         Accion.REGAR,
         "regar",
-        f"Se gastaron {gastado:.0f} g de {disponible:.0f} disponibles: riego {ml:g} mL{recorte}.",
+        f"Se gastaron {gastado:.0f} g de {disponible:.0f} disponibles: riego {ml:g} mL{recorte}{sobra}.",
         numeros,
         ml=ml,
         segundos=math.floor(ml / calibracion.caudal_ml_s * 100 + 1e-6) / 100,

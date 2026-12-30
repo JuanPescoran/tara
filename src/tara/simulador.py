@@ -54,6 +54,7 @@ class MacetaSimulada:
         evaporacion_dia: float | None = None,
         ruido_g: float = 1.0,
         fraccion_inicial: float = 0.8,
+        crecimiento_dia: float = 0.0,
     ) -> None:
         self.calibracion = calibracion
         self.semilla = semilla
@@ -66,8 +67,9 @@ class MacetaSimulada:
             else numero("evaporacion_dia", evaporacion_dia)
         )
         self.ruido_g = numero("ruido_g", ruido_g)
-        if self.evaporacion_dia < 0 or self.ruido_g < 0:
-            raise ErrorDeDatos("evaporacion_dia y ruido_g no pueden ser negativos.")
+        self.crecimiento_dia = numero("crecimiento_dia", crecimiento_dia)
+        if min(self.evaporacion_dia, self.ruido_g, self.crecimiento_dia) < 0:
+            raise ErrorDeDatos("evaporacion_dia, ruido_g y crecimiento_dia no pueden ser negativos.")
         if not 0 <= numero("fraccion_inicial", fraccion_inicial) <= 1:
             raise ErrorDeDatos("fraccion_inicial debe estar entre 0 y 1.")
         self.inicial = self.agua = fraccion_inicial * calibracion.disponible
@@ -116,8 +118,9 @@ class MacetaSimulada:
 
     @property
     def peso(self) -> float:
-        """Peso real, sin ruido ni fallas."""
-        return self.calibracion.marchita + self.agua
+        """Peso real, sin ruido ni fallas. Lo que crece la planta tambien pesa."""
+        dias = (self.instante - self.inicio) / timedelta(days=1)
+        return self.calibracion.marchita + self.agua + self.crecimiento_dia * dias
 
     def avanzar(self, minutos: float = PASO_MINUTOS) -> None:
         """Evapora y drena durante esos minutos."""
