@@ -1,4 +1,3 @@
-import math
 from datetime import datetime, timedelta
 
 from tara.adaptadores import Balanza, Bomba
