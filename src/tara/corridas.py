@@ -125,7 +125,8 @@ ESCENARIOS: dict[str, tuple[str, str, tuple[Falla, ...]]] = {
     ),
     "deriva": (
         "La balanza se corre",
-        "La balanza marca 3 g de más cada día. Tara tarda cuatro semanas en notarlo.",
+        "La balanza marca 3 g de más cada día. Tara avisa tarde: a las cuatro semanas, "
+        "con la planta ya con sed.",
         (Falla(TipoFalla.DERIVA, 0, gramos_por_dia=3),),
     ),
 }

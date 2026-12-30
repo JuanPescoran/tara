@@ -54,7 +54,7 @@ const fin = () => (estado.corrida.fotogramas.length - 1) * estado.corrida.paso_m
 function titular(d) {
   if (d.alerta === "FALLA_DE_AGUA") return "El agua no llegó: no riego";
   if (d.alerta === "RIEGO_DUDOSO") return "No sé si regué: no repito";
-  if (d.alerta) return "Ojo, algo no cuadra";
+  if (d.alerta === "REVISAR_BALANZA") return "No me fío de la balanza";
   if (d.accion === "REGAR") return `Riego ${numero.format(d.ml)} mL`;
   if (d.accion === "ESPERAR") return d.codigo === "comprobando" ? "Compruebo que llegó" : "Todavía no riego";
   if (d.accion === "APAGADO") return "Sin luz: apagada";

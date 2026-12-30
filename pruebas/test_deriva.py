@@ -67,9 +67,15 @@ def test_una_deriva_de_3_gramos_al_dia_termina_en_aviso():
     falla = Falla(TipoFalla.DERIVA, 14 * 1440, gramos_por_dia=3)
     corrida = simular(MACETA_DE_EJEMPLO, 1, 90, [falla])
     avisos = [d["t"] for d in corrida.decisiones if d["codigo"] == "deriva"]
-    assert avisos and 14 * 1440 < avisos[0]
+    assert avisos and (14 + 24) * 1440 < avisos[0] < (14 + 41) * 1440
 
 
 def test_90_dias_sin_fallas_no_avisa_deriva():
     corrida = simular(MACETA_DE_EJEMPLO, 1, 90)
     assert "deriva" not in {d["codigo"] for d in corrida.decisiones}
+
+
+def test_con_deriva_negativa_el_aviso_nombra_a_la_balanza():
+    falla = Falla(TipoFalla.DERIVA, 14 * 1440, gramos_por_dia=-15)
+    ultima = simular(MACETA_DE_EJEMPLO, 1, 40, [falla]).decisiones[-1]
+    assert ultima["codigo"] == "falla_de_agua" and "balanza" in ultima["motivo"]

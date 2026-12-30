@@ -124,7 +124,7 @@ def _bloqueo(
             return _esperar(
                 "falla_de_agua",
                 f"Falla de agua: pedí {riego.ml:g} mL y el peso no subió el 60 %; revisa depósito "
-                "y manguera y confirma antes de volver a regar.",
+                "y manguera (o pesa a mano: la balanza puede estar descalibrada) y confirma antes de regar.",
                 numeros,
                 FALLA_DE_AGUA,
             )

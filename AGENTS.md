@@ -11,9 +11,11 @@ Riego de macetas que decide por el peso. Python 3.11+, solo biblioteca estándar
 
 ## Mapa
 - `src/tara/decision.py` decide; `control.py` es el ciclo; `registro.py` SQLite.
-- `modelos.py` datos y validación; `estimacion.py`; `fao56.py`.
+- `modelos.py` datos y validación; `habito.py` deriva; `estimacion.py`; `fao56.py`.
 - `simulador.py`, `corridas.py`, `comparacion.py`, `panel.py`, `cli.py`.
-- `web/` la página, sin dependencias; lee `web/corridas/` (formato en `docs/corridas.md`).
+- `web/` la página, sin dependencias: `app.js` estado y controles, `escena.js` la maceta en WebGL 2.
+- La página lee `web/corridas/` (formato en `docs/corridas.md`).
+- Probar la pantalla (con Playwright, fuera de CI): `python pruebas/recorrer_pantalla.py`.
 - `docs/decisiones.md` cada decisión.
 
 ## Reglas
