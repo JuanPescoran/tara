@@ -178,7 +178,7 @@ def decidir(
     if len(pesos) < LECTURAS_MINIMAS:
         return _no_se(
             "pocas_lecturas",
-            f"Solo hay {len(pesos)} lecturas útiles en las últimas 2 horas y necesito 3.",
+            f"Necesito 3 lecturas útiles en las últimas 2 horas y hay {len(pesos)}.",
             numeros,
         )
     imposibles = [g for g in pesos if not calibracion.posible(g)]

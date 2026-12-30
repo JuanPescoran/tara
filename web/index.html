@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es-PE">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tara: corridas</title>
+<h1>Tara: corridas grabadas</h1>
+<label>Corrida <select id="corrida"></select></label>
+<p id="descripcion"></p>
+<pre id="salida" style="white-space: pre-wrap">Cargando…</pre>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const pedir = async (archivo) => {
+  const r = await fetch(`corridas/${archivo}`);
+  if (!r.ok) throw new Error(`No pude leer corridas/${archivo}. Corre: python -m tara grabar`);
+  return r.json();
+};
+const hora = (t) => {
+  const p = (n) => String(n).padStart(2, "0");
+  return `día ${Math.floor(t / 1440) + 1} ${p(Math.floor((t % 1440) / 60))}:${p(t % 60)}`;
+};
+async function mostrar() {
+  const c = await pedir($("corrida").value);
+  $("descripcion").textContent = c.descripcion;
+  $("salida").textContent = c.decisiones.map((d) => {
+    const f = c.fotogramas[d.t / c.paso_minutos];
+    const alerta = d.alerta ? ` [${d.alerta}]` : "";
+    return `${hora(d.t)}  ${d.accion}${alerta}  peso ${f.peso} g  luz ${f.luz}  ${d.motivo}`;
+  }).join("\n");
+}
+const decir = (e) => { $("salida").textContent = e.message; };
+pedir("indice.json").then((indice) => {
+  $("corrida").append(...indice.map((i) => new Option(i.titulo, i.archivo)));
+  $("corrida").onchange = () => mostrar().catch(decir);
+  return mostrar();
+}).catch(decir);
+</script>
+</html>
