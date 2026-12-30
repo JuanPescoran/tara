@@ -214,7 +214,7 @@ function ramaConHojas(g, azar, puntos, grosor, viento, tamano) {
 
 function construir() {
   const azar = semilla(11);
-  const barro = lineal("#c4603a"), metal = lineal("#3d4a46"), claro = lineal("#d8d0c0");
+  const barro = lineal("#c4603a"), metal = lineal("#3d4a46"), claro = lineal("#aaa394");
 
   const fijo = malla();
   fijo.caja([0, -0.06, 0.4], [5, 0.06, 2.6], 0.01, lineal("#a9532f"), 2);
@@ -385,7 +385,7 @@ void main() { o = texture(t, vec2(u.x, 1.0 - u.y)); }`;
       ["plato", [0, baja, 0]], ["maceta", [0, baja, 0]],
       [e.suelta ? "suelta" : "manguera", [0, 0, 0]],
     ];
-    if (e.charco > 0.01) piezas.push(["charco", [0.82, 0, 0.88], e.charco * 0.38]);
+    if (e.charco > 0.01) piezas.push(["charco", [0.98, 0, 0.8], e.charco * 0.38]);
     for (const g of e.gotas) piezas.push(["gota", g, 0.025]);
 
     const pintar = (prog, camara) => {

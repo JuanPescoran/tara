@@ -40,7 +40,7 @@ button:disabled { opacity: .55; cursor: default; }
 .curva input { opacity: 0; cursor: ew-resize; touch-action: pan-y; }
 .curva:focus-within { outline: 3px solid var(--cielo); border-radius: 10px; }
 
-.decision { border-radius: 14px; padding: 8px 12px; background: var(--barro); border-top: 4px solid var(--tenue); min-height: 104px; }
+.decision { border-radius: 14px; padding: 8px 12px; background: var(--barro); border-top: 4px solid var(--tenue); min-height: 86px; }
 .decision[data-accion="REGAR"] { border-color: var(--cielo); }
 .decision[data-accion="ESPERAR"] { border-color: var(--hoja); }
 .decision[data-accion="NO_SE"] { border-color: var(--sol); }
@@ -73,19 +73,26 @@ footer { margin-top: 40px; padding-block: 18px 30px; color: var(--tenue); font-s
   h1 { font-size: 34px; }
   .bajada { font-size: 15px; }
   h2 { font-size: 28px; }
-  .herramienta { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 12px 20px; }
-  .escena { grid-row: 1 / 4; margin: 0; border-radius: 20px; height: max(520px, calc(100svh - 128px)); max-height: 760px; }
+  .herramienta { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; gap: 12px 20px; }
+  .escena { grid-row: 1 / 5; margin: 0; border-radius: 20px; height: max(520px, calc(100svh - 128px)); max-height: 760px; }
   #opciones { flex-wrap: wrap; }
   .fallas { grid-column: 2; grid-row: 1; }
   .tiempo { grid-row: 2; }
   .decision { grid-row: 3; }
   .tiempo { grid-column: 2; }
   .curva { height: 110px; }
-  .decision { grid-column: 2; align-self: stretch; padding: 18px; }
+  .decision { grid-column: 2; padding: 16px 18px; }
+  .detalle { grid-column: 2; grid-row: 4; padding-inline: 18px; }
   .veredicto { font-size: 28px; }
   .motivo { font-size: 17px; margin-top: 6px; }
-  dl { flex-direction: column; margin-top: 18px; }
+  dl { flex-direction: column; }
   dl div { justify-content: space-between; border-bottom: 1px solid #6a4233; padding-bottom: 4px; font-size: 15px; }
   table { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+@media (min-width: 900px) {
+  main { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; }
+  .herramienta, .comparacion { grid-column: 1 / -1; }
+  main > section.comparacion { max-width: none; }
+  legend { position: static; width: auto; height: auto; clip-path: none; font-weight: 700; padding-left: 4px; }
+}
