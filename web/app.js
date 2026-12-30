@@ -77,6 +77,9 @@ function contar() {
     ["Riega al bajar de", `${numero.format(c.peso_de_riego)} g`],
     ["Próximo riego estimado", d.proximo_riego ? `${d.proximo_riego.slice(8, 10)}/${d.proximo_riego.slice(5, 7)} ${d.proximo_riego.slice(11, 16)}` : "sin estimar"],
   ];
+  if (c.fallas.some((x) => x.tipo === "deriva") && f.lectura !== null) {
+    filas.unshift(["La balanza marca de más", `${numero.format(Math.max(0, f.lectura - f.peso))} g`]);
+  }
   $("numeros").replaceChildren(...filas.map(([nombre, valor]) => {
     const caja = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd");
     dt.textContent = nombre;
@@ -102,7 +105,7 @@ function trazar() {
   g.fillRect(0, 0, w, h);
   const total = fin(), x = (t) => 4 + (w - 8) * t / total;
   g.fillStyle = "#3a2a3f";
-  for (let dia = 0; dia * 1440 < total; dia++) {
+  for (let dia = 0; total < 8 * 1440 && dia * 1440 < total; dia++) {
     for (const [a, b] of [[0, 360], [1080, 1440]]) g.fillRect(x(dia * 1440 + a), 0, x(Math.min(total, dia * 1440 + b)) - x(dia * 1440 + a), h);
   }
   const pesos = c.fotogramas.map((f) => f.peso);
@@ -172,7 +175,7 @@ function cuadro(ahora) {
   estado.anterior = ahora;
   const c = estado.corrida;
   if (estado.andando) {
-    ir(estado.t + dt * 60 * HORAS_POR_SEGUNDO * (estado.lloviendo > 0 ? 0.15 : 1), true);
+    ir(estado.t + dt * 60 * HORAS_POR_SEGUNDO * Math.max(1, fin() / 10080) * (estado.lloviendo > 0 ? 0.15 : 1), true);
     if (estado.t >= fin()) andar(false);
   }
   const meta = agua(), quieto = menosMovimiento.matches;
@@ -226,6 +229,8 @@ function despertar() {
 }
 
 function partida(c) {
+  const aviso = c.decisiones.find((d) => d.alerta);
+  if (aviso && fin() > 8 * 1440) return aviso.t - 180;
   const falla = c.fallas[0];
   const riego = c.decisiones.find((d) => d.accion === "REGAR");
   if (falla && falla.desde_min > 0) return falla.desde_min - 60;
@@ -244,7 +249,7 @@ function fallo(error, reintento) {
   activar(false);
   $("fallas").disabled = !$("opciones").childElementCount;
   $("decision").dataset.accion = "ERROR";
-  $("veredicto").textContent = "No pude cargar la semana";
+  $("veredicto").textContent = "No pude cargar la simulación";
   $("motivo").textContent = error.message;
   $("numeros").replaceChildren();
   $("descripcion").textContent = "";
@@ -254,7 +259,7 @@ function fallo(error, reintento) {
 
 async function cargar(archivo, correr) {
   $("reintentar").hidden = true;
-  $("veredicto").textContent = "Cargando la semana…";
+  $("veredicto").textContent = "Cargando la simulación…";
   estado.corrida = null;
   try {
     const c = revisar(await pedir(archivo), archivo);
@@ -264,7 +269,7 @@ async function cargar(archivo, correr) {
     estado.t = 0;
     estado.anterior = 0;
     momento.max = String(fin());
-    $("descripcion").textContent = `${c.descripcion} Semana simulada con la semilla ${c.semilla}.`;
+    $("descripcion").textContent = `${c.descripcion} ${Math.round(c.fotogramas.length * c.paso_minutos / 1440)} días simulados con la semilla ${c.semilla}.`;
     activar(true);
     ir(partida(c));
     estado.hundido = agua();
@@ -279,7 +284,7 @@ async function empezar() {
   try {
     const indice = await pedir("indice.json");
     if (!Array.isArray(indice)) throw new Error("corridas/indice.json debe ser una lista. Genéralo con: python -m tara grabar");
-    if (!indice.length) throw new Error("Todavía no hay semanas grabadas. Genéralas con: python -m tara grabar");
+    if (!indice.length) throw new Error("Todavía no hay corridas grabadas. Genéralas con: python -m tara grabar");
     $("opciones").replaceChildren(...indice.map((i, n) => {
       const etiqueta = document.createElement("label"), radio = document.createElement("input"), texto = document.createElement("span");
       etiqueta.className = "opcion";

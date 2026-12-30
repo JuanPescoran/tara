@@ -16,7 +16,7 @@
 <header>
   <p class="marca"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M15 13V8C11 8.5 8 6.5 7.5 3c4-.6 7 .9 8.5 3.6C17.3 3 20.6 1 25 1.5 24.6 6 21.5 8.4 17 8.2V13z"/><path d="M6 12h20v4H6zM8 17h16l-2.6 8h-10.8zM2 26h28v3H2zM13 29h6l2 3H11z"/></svg>Tara</p>
   <h1>La maceta se pesa, no se adivina</h1>
-  <p class="bajada">Riega según el peso. Si duda, no riega y lo dice. <span>Aquí ves semanas simuladas.</span></p>
+  <p class="bajada">Riega según el peso. Si duda, no riega y lo dice. <span>Aquí ves días simulados.</span></p>
 </header>
 <main>
   <section class="herramienta" aria-label="Simulación de una maceta sobre su balanza">
@@ -27,7 +27,7 @@
     </div>
 
     <div class="decision" id="decision" data-accion="CARGANDO">
-      <p class="veredicto" id="veredicto" role="status">Cargando la semana…</p>
+      <p class="veredicto" id="veredicto" role="status">Cargando la simulación…</p>
       <p class="motivo" id="motivo"></p>
       <button type="button" id="reintentar" hidden>Volver a intentar</button>
     </div>
@@ -41,7 +41,7 @@
       <button type="button" id="andar" disabled>Andar</button>
       <div class="curva">
         <canvas id="curva" aria-hidden="true"></canvas>
-        <input type="range" id="momento" min="0" max="1" step="10" value="0" aria-label="Momento de la semana" disabled>
+        <input type="range" id="momento" min="0" max="1" step="10" value="0" aria-label="Momento de la simulación" disabled>
       </div>
       <button type="button" id="riego" disabled aria-label="Saltar al próximo cambio">Saltar</button>
     </div>

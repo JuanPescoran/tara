@@ -1,8 +1,8 @@
 # Formato de las corridas
 
-`python -m tara grabar [--destino web/corridas] [--semilla 7]` escribe 7 días simulados por escenario. Con la misma semilla salen los mismos archivos. No se suben al repositorio: se generan.
+`python -m tara grabar [--destino web/corridas] [--semilla 7]` escribe 7 días simulados por escenario (35 en `deriva`), y `comparacion.json` con las cifras de la comparación (`dias`, `semillas` y `filas` de `regla`, `nombre`, `litros`, `dias_de_sed`, `horas_con_estres`, `litros_drenados`). Con la misma semilla salen los mismos archivos. No se suben al repositorio: se generan.
 
-`indice.json` es una lista de `{"id", "titulo", "archivo"}`. Los escenarios son `normal`, `manguera_suelta`, `sensor_cero`, `sensor_pegado` y `viaje`.
+`indice.json` es una lista de `{"id", "titulo", "archivo"}`. Los escenarios son `normal`, `manguera_suelta`, `sensor_cero`, `sensor_pegado`, `viaje` y `deriva`.
 
 ## Cada corrida
 
@@ -37,8 +37,8 @@ Vale desde su `t` hasta la siguiente. El motivo y los números son los de ese pr
 |---|---|
 | `t` | Minuto |
 | `accion` | `REGAR`, `ESPERAR`, `NO_SE` o `APAGADO` (corte de luz) |
-| `codigo` | `regar`, `humedad_suficiente`, `comprobando`, `falla_de_agua`, `riego_dudoso`, `tope_diario`, `dosis_minima`, `sin_lecturas`, `lectura_vieja`, `pocas_lecturas`, `peso_imposible`, `sensor_pegado`, `dispersion`, `reloj`, `ocupada`, `sin_luz` |
-| `alerta` | `null`, `FALLA_DE_AGUA` o `RIEGO_DUDOSO` |
+| `codigo` | `regar`, `humedad_suficiente`, `comprobando`, `falla_de_agua`, `riego_dudoso`, `tope_diario`, `dosis_minima`, `sin_lecturas`, `lectura_vieja`, `pocas_lecturas`, `peso_imposible`, `sensor_pegado`, `dispersion`, `deriva`, `reloj`, `ocupada`, `sin_luz` |
+| `alerta` | `null`, `FALLA_DE_AGUA`, `RIEGO_DUDOSO`, `REVISAR_BALANZA` o `RECALIBRAR` |
 | `motivo` | Frase para mostrar |
 | `ml`, `segundos` | 0 salvo en `REGAR` |
 | `numeros` | Según el caso: `disponible_g`, `umbral_gastado_g`, `usado_24h_ml`, `tope_diario_ml`, `lecturas`, `dispersion_g`, `peso_g`, `gastado_g`, `dosis_sin_tope_ml`. Puede venir vacío |

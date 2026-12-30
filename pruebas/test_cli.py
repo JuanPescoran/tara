@@ -11,19 +11,22 @@ from tara.corridas import MACETA_DE_EJEMPLO, grabar
 from tara.panel import crear_servidor
 
 
-def test_graba_las_cinco_corridas_y_son_reproducibles(tmp_path):
+def test_graba_las_seis_corridas_y_son_reproducibles(tmp_path):
     grabar(tmp_path / "a")
     grabar(tmp_path / "b")
     indice = json.loads((tmp_path / "a" / "indice.json").read_text(encoding="utf-8"))
     assert [i["id"] for i in indice] == [
-        "normal", "manguera_suelta", "sensor_cero", "sensor_pegado", "viaje"
+        "normal", "manguera_suelta", "sensor_cero", "sensor_pegado", "viaje", "deriva"
     ]
     corridas = {}
     for i in indice:
         texto = (tmp_path / "a" / i["archivo"]).read_text(encoding="utf-8")
         assert texto == (tmp_path / "b" / i["archivo"]).read_text(encoding="utf-8")
         corridas[i["id"]] = json.loads(texto)
-    assert all(len(c["fotogramas"]) == 7 * 144 for c in corridas.values())
+    duraciones = {n: len(c["fotogramas"]) // 144 for n, c in corridas.items()}
+    assert duraciones.pop("deriva") == 35 and set(duraciones.values()) == {7}
+    avisos = [d for d in corridas["deriva"]["decisiones"] if d["codigo"] == "deriva"]
+    assert "pésala a mano o recalibra" in avisos[0]["motivo"]
     codigos = {n: [d["codigo"] for d in c["decisiones"]] for n, c in corridas.items()}
     assert "regar" in codigos["normal"]
     assert codigos["manguera_suelta"][-1] == "falla_de_agua"

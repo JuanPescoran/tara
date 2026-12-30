@@ -123,7 +123,14 @@ ESCENARIOS: dict[str, tuple[str, str, tuple[Falla, ...]]] = {
         "Nadie toca la maceta; el tercer día se va la luz 6 horas.",
         (Falla(TipoFalla.CORTE_DE_LUZ, 58 * 60, 64 * 60),),
     ),
+    "deriva": (
+        "La balanza se corre",
+        "La balanza marca 3 g de más cada día. Tara tarda cuatro semanas en notarlo.",
+        (Falla(TipoFalla.DERIVA, 0, gramos_por_dia=3),),
+    ),
 }
+
+DIAS_DE_ESCENARIO = {"deriva": 35}
 
 
 REGLAS_COMPARADAS = (
@@ -155,13 +162,17 @@ def comparacion(semillas: int = 10, dias: int = 30) -> dict[str, Any]:
 
 
 def grabar(destino: Path, semilla: int = 7, dias: int = 7) -> list[Path]:
-    """Escribe una corrida por escenario y el indice. Formato en docs/corridas.md."""
+    """Escribe una corrida por escenario y el indice. Formato en docs/corridas.md.
+
+    dias vale para los escenarios que no fijan su propia duracion.
+    """
     destino.mkdir(parents=True, exist_ok=True)
     rutas: list[Path] = []
     indice = []
     c = MACETA_DE_EJEMPLO
     for nombre, (titulo, descripcion, fallas) in ESCENARIOS.items():
-        corrida = simular(c, semilla, dias, fallas)
+        duracion = DIAS_DE_ESCENARIO.get(nombre, dias)
+        corrida = simular(c, semilla, duracion, fallas)
         datos = {
             "version": 1,
             "id": nombre,
@@ -177,7 +188,7 @@ def grabar(destino: Path, semilla: int = 7, dias: int = 7) -> list[Path]:
             "peso_de_riego": c.llena - c.p * c.disponible,
             "fallas": [
                 {"tipo": f.tipo, "desde_min": f.desde_min,
-                 "hasta_min": min(f.hasta_min, dias * 24 * 60)}
+                 "hasta_min": min(f.hasta_min, duracion * 24 * 60)}
                 for f in fallas
             ],
             "resumen": {
