@@ -70,3 +70,9 @@ El umbral de 50 % y la dosis de 1.5 veces son elecciones de este proyecto, no de
 | La curva dibuja el agua real y no el peso | Si la planta crece, el mismo peso ya no es la misma agua | El peso |
 | La letra va dentro del repositorio | Cero llamadas a internet | Google Fonts |
 | CSP en `<meta>` sin `unsafe-inline` | El texto de un archivo nunca se ejecuta | Sin política |
+
+## Por qué se cerró
+
+La regla se escribió antes de medir: acertar 1.5 veces lo que ya se puede hacer gratis, o fallar un tercio menos, y que no exista ya. Se midió la siguiente idea, usarla con una balanza de cocina, en 200 macetas simuladas durante 90 días. Con balanza, 31 días de sed; con el dedo, 35; con una maceta con depósito, entre 2 y 7. Lo que seca una planta es olvidarse y viajar, y una balanza no arregla eso.
+
+Se mira cada 3 días, se olvida 1 de cada 5 veces y hay un viaje de 10 días. El dedo se equivoca en ±20 %; con ±40 % son 38 días. El depósito guarda una o dos veces el agua de la maceta. Límite: es un simulador, y no se midió la versión con bomba, que sí riega sola. Una sola corrida.
