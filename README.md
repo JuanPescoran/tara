@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/JuanPescoran/tara/actions/workflows/ci.yml/badge.svg)](https://github.com/JuanPescoran/tara/actions/workflows/ci.yml)
 
+> **Cerrado el 31 de diciembre de 2026.** Se midió la siguiente idea, usarla con una balanza de cocina, en 200 macetas simuladas durante 90 días. Con balanza, 31 días de sed; con el dedo, 35; con una maceta con depósito, entre 2 y 7. Lo que seca una planta es olvidarse y viajar, y una balanza no arregla eso. El código queda como referencia; [el detalle](docs/decisiones.md#por-qué-se-cerró).
+
 Riego que pesa la maceta: decide cuánto y cuándo regar por el peso, comprueba que el agua llegó, corrige sola una balanza que se corre y, si duda, no riega y lo dice. Es para quien cuida de 1 a 20 macetas y no quiere depender de la nube. El programa de la placa ya está escrito y probado con una placa simulada; **todavía no con una real**.
 
 La tara es el peso del recipiente vacío, y también un árbol del Perú.
